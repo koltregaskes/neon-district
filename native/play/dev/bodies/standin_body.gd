@@ -137,7 +137,7 @@ func present(state: Dictionary, events: Array, delta: float) -> void:
 	for e: Dictionary in events:
 		match String(e["type"]):
 			"hit":
-				part_flash[e["part"]] = 2.0      # counted in drawn frames, so a freeze cannot hold a part white
+				part_flash[e["part"]] = 1.0      # one drawn frame for an ordinary hit, so a stream of hits never paints the machine white
 				spark.emit(e["pos"], e["dir"])
 			"detach":
 				_detach(e["part"], e["dir"], e["force"])
