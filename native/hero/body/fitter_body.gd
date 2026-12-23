@@ -10,6 +10,7 @@ const Solver := preload("res://hero/body/fitter_solver.gd")
 const MODEL := "res://assets/gen/hero_fitter.glb"
 const RIG := "res://hero/data/fitter.rig.json"
 const MOTION := "res://hero/data/fitter.motion.json"
+const GAIT := "res://hero/data/fitter.gait.json"
 
 var solver := Solver.new()
 var parts := {}
@@ -20,7 +21,7 @@ static func load_json(p: String) -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string(p))
 
 func _ready() -> void:
-	solver.setup(load_json(RIG), load_json(MOTION))
+	solver.setup(load_json(RIG), load_json(MOTION), load_json(GAIT))
 	var inst: Node3D = (load(MODEL) as PackedScene).instantiate()
 	# the model is a tree of rigid parts; the solver gives every part a world transform, so they are held flat here
 	for mi: MeshInstance3D in inst.find_children("*", "MeshInstance3D", true, false):

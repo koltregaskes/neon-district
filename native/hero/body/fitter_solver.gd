@@ -26,6 +26,7 @@ class Foot:
 	var idle := false           # this swing is a corrective step, timed in seconds
 	var T := 0.3
 	var since := 0.0            # seconds since this foot last landed
+	var t_rem := 0.0            # seconds until a swinging foot lands
 	# solved this frame
 	var ankle := Vector3.ZERO
 	var pitch := 0.0
@@ -38,6 +39,9 @@ var R := {}
 var g := {}
 var bp := {}
 var weapons := {}
+var gd := {}                    # gait data: swing, stance and pelvis curves measured from captured motion
+var route := "plan"             # "plan": foot planner shaped by the data; "clip": direct playback of a captured
+                                # cycle; "keys": the same cycle reduced to eight key poses and splined
 var ground := Callable()        # optional func(x, z) -> height; flat at the root height when unset
 
 var hip_off: Array[Vector3] = []
@@ -90,7 +94,8 @@ var drop := 0.0
 var xf := {}
 var info := {}
 
-func setup(rig: Dictionary, motion: Dictionary) -> void:
+func setup(rig: Dictionary, motion: Dictionary, gait_data: Dictionary = {}) -> void:
+	gd = gait_data
 	for k in rig["parts"]:
 		R[k] = _v(rig["parts"][k]["pos"])
 	var mk := {}
@@ -184,18 +189,53 @@ static func _ik(a: Vector3, t: Vector3, l1: float, l2: float, pole: Vector3) -> 
 
 # ------------------------------------------------------------------ gait
 
+## Curve lookups: a clamped one over [0, 1] and a periodic one.
+static func _cu(a: Array, x: float) -> float:
+	var n := a.size() - 1
+	var t := clampf(x, 0.0, 1.0) * n
+	var i := mini(int(t), n - 1)
+	return lerpf(a[i], a[i + 1], t - i)
+
+static func _cp(a: Array, x: float) -> float:
+	var n := a.size()
+	var t := fposmod(x, 1.0) * n
+	var i := int(t) % n
+	return lerpf(a[i], a[(i + 1) % n], t - int(t))
+
+## Periodic Catmull-Rom through k evenly spaced keys taken from the curve.
+static func _ck(a: Array, x: float, k: int) -> float:
+	var t := fposmod(x, 1.0) * k
+	var i := int(t)
+	var f := t - i
+	var p0 := _cp(a, float(i - 1) / k)
+	var p1 := _cp(a, float(i) / k)
+	var p2 := _cp(a, float(i + 1) / k)
+	var p3 := _cp(a, float(i + 2) / k)
+	return 0.5 * ((2.0 * p1) + (-p0 + p2) * f + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * f * f + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * f * f * f)
+
+func _wr(key: String, x: float, periodic: bool) -> float:
+	var sh: Dictionary = gd["shapes"]
+	var a: float = _cp(sh["walk"][key], x) if periodic else _cu(sh["walk"][key], x)
+	if _rw <= 0.0:
+		return a
+	var b: float = _cp(sh["run"][key], x) if periodic else _cu(sh["run"][key], x)
+	return lerpf(a, b, _rw)
+
 var _cad := 1.5
 var _duty := 0.62
 var _stride_T := 1.0
 var _mw := 0.0     # moving weight 0..1
 var _rw := 0.0     # running weight 0..1
 var _lim := 1.0    # how far a planted foot may travel under the body in the current direction
+var _amp := 0.0    # how fully the foot rolls and lifts: small steps are flatter
 
 func _gait(speed: float, vdir: Vector3, hyaw: float) -> void:
 	_cad = float(g["cad0"]) + float(g["cad1"]) * speed
-	_duty = clampf(float(g["duty0"]) - float(g["duty1"]) * speed, float(g["duty_min"]), float(g["duty_max"]))
 	_mw = _sm((speed - 0.12) / 0.7)
 	_rw = _sm((speed - float(g["run_lo"])) / (float(g["run_hi"]) - float(g["run_lo"])))
+	var dw := clampf(float(g["duty0"]) - float(g["duty1"]) * speed, float(g["duty_min"]), float(g["duty_max"]))
+	var dr := clampf(float(g["duty_run0"]) - float(g["duty_run1"]) * speed, 0.18, 0.5)
+	_duty = lerpf(dw, dr, _rw)
 	# a leg can only sweep so far under the body in each direction; beyond that the cadence rises
 	var l := _yawb(-hyaw) * vdir
 	var lz: float = g["reach_fwd"] if l.z >= 0.0 else g["reach_back"]
@@ -204,24 +244,16 @@ func _gait(speed: float, vdir: Vector3, hyaw: float) -> void:
 	if travel > _lim:
 		_cad *= travel / _lim
 	_stride_T = 2.0 / _cad
+	_amp = clampf(speed / float(g["full_step_speed"]), 0.0, 1.0)
 
 func _width(vdir: Vector3, hyaw: float) -> float:
 	var l := _yawb(-hyaw) * vdir
 	return lerpf(float(g["width"]), float(g["width_side"]), absf(l.x) * _mw)
 
 func _stance_pitch(a: float, fz: float) -> float:
-	var hs := deg_to_rad(lerpf(float(g["heel_strike"]), float(g["heel_strike_run"]), _rw))
-	var to := deg_to_rad(lerpf(float(g["toe_off"]), float(g["toe_off_run"]), _rw))
-	var a1 := 0.16
-	var a2 := lerpf(0.58, 0.42, _rw)
-	var p := 0.0
-	if a < a1:
-		p = -hs * _sm(1.0 - a / a1)
-	elif a > a2:
-		p = to * _sm((a - a2) / (1.0 - a2))
-	if fz < 0.0:
-		p *= 0.55      # walking backwards the roll runs toe to heel and is shallower
-	return p * fz * _mw
+	var sh: Dictionary = gd["shapes"]
+	var p := maxf(fz, 0.0) * _wr("st_p", a, false) + maxf(-fz, 0.0) * float(g["back_roll"]) * _cu(sh["back"]["st_p"], a)
+	return deg_to_rad(p) * _amp
 
 func _foot_ankle(i: int, p0: Vector3, yaw: float, pitch: float) -> Vector3:
 	if absf(pitch) < 1e-6:
@@ -341,7 +373,7 @@ func _step_feet(pos: Vector3, vh: Vector3, speed: float, hyaw_t: float, dt: floa
 				f.a += dt / Tst * rate
 				if f.a >= 1.0:
 					f.a = 1.0
-					if (o.planted or _rw > 0.5) and f.since > 0.06:
+					if (o.planted or _duty < 0.5) and f.since > 0.06:
 						_lift(f, false, Tsw)
 			else:
 				f.a = 0.5
@@ -353,12 +385,14 @@ func _step_feet(pos: Vector3, vh: Vector3, speed: float, hyaw_t: float, dt: floa
 			else:
 				f.u += dt / Tsw * rate
 				t_rem = (1.0 - f.u) * Tsw
+			f.t_rem = maxf(t_rem, 0.0)
 			var yaw_t := hyaw_t + sx * flare
 			var home := _home(i, pos + vh * maxf(t_rem, 0.0), hyaw_t, w)
 			var half := vh * (Tst * 0.5) * _mw
 			if half.length() > _lim * 0.5:
 				half = half.normalized() * _lim * 0.5
-			var tgt := home + half
+			# a runner's foot lands only a little ahead of the hip and leaves well behind it
+			var tgt := home + half - vdir * (float(g["run_trail"]) * _rw)
 			tgt.y = _gh(tgt.x, tgt.z, pos.y) + ankle_h
 			if f.u >= 1.0:
 				_land(f, f.p0, f.yaw)      # it lands where it was heading, not on a new target
@@ -391,17 +425,32 @@ func _pose_foot(i: int, f: Foot, vdir: Vector3, base: float) -> void:
 		f.ankle = _foot_ankle(i, f.p0, f.yaw, f.pitch)
 	else:
 		var u := clampf(f.u, 0.0, 1.0)
-		var s := _sm5(u)
 		var fz := vdir.dot(_yawb(f.yaw) * Vector3.BACK)
 		var end_pitch := _stance_pitch(0.0, fz)
 		var end := _foot_ankle(i, f.p0, f.yaw, end_pitch)
 		var dist := _h(end - f.lift_p).length()
-		var H: float = 0.03 + 0.1 * minf(dist, 0.5) if f.idle else minf(float(g["lift0"]) + float(g["lift1"]) * dist * _cad, float(g["lift_max"]))
-		var hump := sin(PI * pow(u, lerpf(0.9, 0.7, _rw)))
-		f.ankle = f.lift_p.lerp(end, s) + Vector3.UP * (H * hump)
-		f.cyaw = f.lift_yaw + _wrap(f.yaw - f.lift_yaw) * s
-		var kick := deg_to_rad(float(g["kick_run"])) * _rw * maxf(fz, 0.0) * sin(PI * minf(u * 1.6, 1.0))
-		f.pitch = lerpf(f.lift_pitch, end_pitch, _sm(u * 1.25)) + kick
+		if f.idle:
+			var s := _sm5(u)
+			var H: float = 0.03 + 0.1 * minf(dist, 0.5)
+			f.ankle = f.lift_p.lerp(end, s) + Vector3.UP * (H * sin(PI * pow(u, 0.9)))
+			f.cyaw = f.lift_yaw + _wrap(f.yaw - f.lift_yaw) * s
+			f.pitch = lerpf(f.lift_pitch, end_pitch, _sm(u * 1.25))
+		else:
+			# the arc of the swing comes from captured motion: forward walk and run, backward and sideways
+			var sh: Dictionary = gd["shapes"]
+			var wf := maxf(fz, 0.0) * maxf(fz, 0.0)
+			var wb := maxf(-fz, 0.0) * maxf(-fz, 0.0)
+			var ws := maxf(1.0 - wf - wb, 0.0)
+			var side_s := _sm5(u)
+			var s: float = wf * _wr("sw_s", u, false) + wb * _cu(sh["back"]["sw_s"], u) + ws * side_s
+			var hh: float = wf * _wr("sw_h", u, false) + wb * (_cu(sh["back"]["sw_h"], u) + float(g["back_lift"]) * (0.4 + _rw) * sin(PI * u)) + ws * float(g["side_lift"]) * sin(PI * pow(u, 0.85))
+			var pp: float = wf * _wr("sw_p", u, false) + wb * float(g["back_roll"]) * _cu(sh["back"]["sw_p"], u)
+			var amp_h := lerpf(clampf(dist / float(g["full_step_len"]), 0.25, 1.0), 1.0, _rw)
+			f.ankle = f.lift_p.lerp(end, s) + Vector3.UP * ((L1 + L2) * hh * amp_h * float(g["swing_h"]) + 0.012 * sin(PI * u))
+			f.cyaw = f.lift_yaw + _wrap(f.yaw - f.lift_yaw) * side_s
+			var p_t := deg_to_rad(pp) * _amp
+			var p0 := _stance_pitch(1.0, fz)
+			f.pitch = p_t + (f.lift_pitch - p0) * (1.0 - _sm(u * 3.0))
 	# never through the ground
 	var b := _yawb(f.cyaw) * Basis(Vector3.RIGHT, f.pitch)
 	var hw := f.ankle + b * heel[i]
@@ -421,6 +470,40 @@ func _pose_foot(i: int, f: Foot, vdir: Vector3, base: float) -> void:
 		f.contact = f.ankle + b * toe[i]
 	else:
 		f.contact = f.ankle - Vector3.UP * ankle_h
+
+## Comparison routes: a captured cycle played straight onto the legs (ankles relative to the hip joints,
+## pelvis from the clip), either sample by sample or through eight splined key poses.
+func _clip(pos: Vector3, vdir: Vector3, speed: float, Bh: Basis) -> Dictionary:
+	var c: Dictionary = gd["cycles"]["run" if speed > 2.4 else "walk"]
+	var legL := L1 + L2
+	var ph := fposmod(Vector3(pos.x, 0, pos.z).dot(vdir) / (float(c["stride"]) * legL), 1.0)
+	var keys := route == "keys"
+	var q := func(a: Array) -> float: return _ck(a, ph, 8) if keys else _cp(a, ph)
+	var yaw := deg_to_rad(q.call(c["pel_yaw"]))
+	var roll := deg_to_rad(q.call(c["pel_roll"]))
+	var Bp := Bh * _yawb(yaw) * Basis(Vector3.RIGHT, deg_to_rad(q.call(c["pel_pitch"]))) * Basis(Vector3.BACK, roll)
+	var hip_y: float = pos.y + ankle_h + legL * q.call(c["pel_h"])
+	var pel := Vector3(pos.x, hip_y + R["pelvis"].y - R["leg_l_upper"].y, pos.z) + Bh * Vector3(q.call(c["pel_x"]), 0, q.call(c["pel_z"])) * legL
+	for i in 2:
+		var f := feet[i]
+		var k: String = SIDE[i]
+		var a: Array = c["ank_" + k]
+		var hip := pel + Bp * hip_off[i]
+		f.ankle = hip + Bh * Vector3(q.call(a[0]), q.call(a[1]), q.call(a[2])) * legL
+		f.pitch = deg_to_rad(q.call(c["pitch_" + k]))
+		f.cyaw = atan2(Bh.z.x, Bh.z.z) + deg_to_rad(q.call(c["yaw_" + k])) * 0.5
+		f.planted = int(c["contact_" + k][int(ph * int(c["n"])) % int(c["n"])]) == 1
+		var b := _yawb(f.cyaw) * Basis(Vector3.RIGHT, f.pitch)
+		var low := minf((f.ankle + b * heel[i]).y, (f.ankle + b * toe[i]).y) - pos.y
+		if low < 0.0:
+			f.ankle.y -= low
+			low = 0.0
+		f.clearance = low
+		f.contact = f.ankle + b * (toe[i] if f.pitch > 0.0 else heel[i])
+		f.p0 = f.ankle
+		f.yaw = f.cyaw
+	phase = ph
+	return {"pel": pel, "Bp": Bp, "yaw": yaw, "roll": roll}
 
 # ------------------------------------------------------------------ main
 
@@ -483,16 +566,18 @@ func solve(st: Dictionary, events: Array, dt: float) -> void:
 		acc = acc.lerp(raw, 1.0 - exp(-8.0 * dt))
 
 	# ---- feet
+	var use_clip := route != "plan" and speed > 0.8
 	if cold:
 		_cold(pos, vh, speed, hyaw_t)
 		base_y = pos.y
 		base_y_v = 0.0
 		rec = 0.0; rec_v = 0.0; recb = 0.0; recb_v = 0.0
 		drop = 0.0
-	else:
+	elif not use_clip:
 		_step_feet(pos, vh, speed, hyaw_t, dt)
-	for i in 2:
-		_pose_foot(i, feet[i], vdir, pos.y)
+	if not use_clip:
+		for i in 2:
+			_pose_foot(i, feet[i], vdir, pos.y)
 
 	# ---- pelvis
 	var by_t := 0.0
@@ -504,16 +589,14 @@ func solve(st: Dictionary, events: Array, dt: float) -> void:
 		var rb := _spring(base_y, base_y_v, by_t, 14.0, dt)
 		base_y = rb.x
 		base_y_v = rb.y
+	var legL := L1 + L2
 	var psi := fposmod(phase * 2.0, 1.0)
-	var bob_w := -float(g["bob_walk"]) * cos(TAU * psi) * minf(1.0, speed / 1.2)
-	var bob_r := -float(g["bob_run"]) * cos(TAU * (psi - _duty))
-	var bob := _mw * lerpf(bob_w, bob_r, _rw)
-	var crouch := lerpf(float(g["crouch_idle"]), lerpf(float(g["crouch_walk"]), float(g["crouch_run"]), _rw), _mw)
-	var c2 := cos(TAU * (phase - _duty * 0.5))
-	var sway := _mw * lerpf(float(g["sway_walk"]), float(g["sway_run"]), _rw) * c2
-	var roll_g := _mw * deg_to_rad(lerpf(float(g["roll_walk"]), float(g["roll_run"]), _rw)) * c2
+	# hip height above the ankle, pelvis sway, roll and yaw all follow the captured curves for the gait
+	var hip_h := lerpf(legL - float(g["crouch_idle"]), legL * (_wr("pel_h", psi, true) * float(g["pel_h_scale"]) + float(g["pel_h_off"])), _mw)
+	var sway := _mw * legL * _wr("pel_sway", phase, true)
+	var roll_g := _mw * deg_to_rad(_wr("pel_roll", phase, true)) * float(g["pel_roll_scale"])
 	var fwd_frac := vdir.dot(_yawb(hips_yaw) * Vector3.BACK)
-	var yaw_osc := -_mw * deg_to_rad(lerpf(float(g["yaw_walk"]), float(g["yaw_run"]), _rw)) * cos(TAU * phase) * fwd_frac
+	var yaw_osc := _mw * deg_to_rad(_wr("pel_yaw", phase, true)) * fwd_frac * float(g["pel_yaw_scale"])
 	# breathing and a slow weight shift when standing
 	var breath := sin(time * TAU * 0.27)
 	var shift := sin(time * TAU * 0.07 + 1.3) * (1.0 - _mw)
@@ -525,16 +608,23 @@ func solve(st: Dictionary, events: Array, dt: float) -> void:
 	var lp := _yawb(-hips_yaw) * lean_w
 	var Bh := _yawb(hips_yaw)
 	var Bp := _yawb(hips_yaw + yaw_osc) * Basis(Vector3.RIGHT, lp.z * 0.35) * Basis(Vector3.BACK, roll_g - lp.x * 0.35 + 0.012 * shift)
-	var pel := Vector3(pos.x, base_y + R["pelvis"].y - crouch + bob, pos.z) + Bh * Vector3(sway, 0, 0)
+	var pel := Vector3(pos.x, base_y + ankle_h + hip_h + R["pelvis"].y - R["leg_l_upper"].y, pos.z) + Bh * Vector3(sway, 0, 0)
+	if use_clip:
+		var cr: Dictionary = _clip(pos, vdir, speed, Bh)
+		pel = cr["pel"]
+		Bp = cr["Bp"]
+		yaw_osc = cr["yaw"]
+		roll_g = cr["roll"]
 	# the pelvis rides the planted feet: it gives way so that every planted leg can reach
 	var leg_max := (L1 + L2) * 0.994
 	var want_drop := 0.0
-	for i in 2:
+	for i in (0 if use_clip else 2):
 		var f := feet[i]
 		var hip := pel + Bp * hip_off[i]
 		# a foot about to land counts too, so the body starts to sink before the leg has to reach
 		var k := 1.0 if f.planted else _sm((f.u - 0.45) / 0.55)
-		var tgt := f.ankle if f.planted else f.p0
+		# the landing point is judged against where the hip will be when the foot comes down
+		var tgt := f.ankle if f.planted else f.p0 - vh * f.t_rem
 		var d := tgt - hip
 		if k > 0.0 and d.length() > leg_max:
 			var dh2 := d.x * d.x + d.z * d.z

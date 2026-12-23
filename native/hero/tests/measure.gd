@@ -17,7 +17,7 @@ func _json(p: String) -> Dictionary:
 
 func _new_solver() -> Solver:
 	var s := Solver.new()
-	s.setup(rig, motion)
+	s.setup(rig, motion, _json("res://hero/data/fitter.gait.json"))
 	return s
 
 func _init() -> void:

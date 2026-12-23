@@ -38,6 +38,8 @@ func _ready() -> void:
 	cam.current = true
 	body = BODY.instantiate()
 	add_child(body)
+	if Capture.args.has("route"):
+		body.solver.route = String(Capture.args["route"])
 	print("TREADMILL ready unknown_materials=", Mat.unknown)
 
 func _environment() -> void:

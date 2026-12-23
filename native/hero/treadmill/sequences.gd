@@ -82,6 +82,15 @@ static func build(name: String) -> Array:
 				{"dur": 1.2, "move": Vector2(1.0, -1.0), "aim": Vector3(2.0, 1.0, 4.0)},
 				{"dur": 0.9, "aim": Vector3(2.0, 1.0, 4.0)},
 			])
+		"routes":
+			# straight run and walk at the speeds of the captured cycles, so every route can be judged on the same ground
+			return run([
+				{"dur": 0.3, "aim": 0.0},
+				{"dur": 3.2, "move": Vector2(0, 3.62), "aim": 0.0},
+				{"dur": 0.5, "aim": 0.0},
+				{"dur": 3.5, "move": Vector2(0, 1.25), "aim": 0.0},
+				{"dur": 0.5, "aim": 0.0},
+			])
 		"dirs_creep": return run(dirs(0.6))
 		"dirs_walk": return run(dirs(1.5))
 		"dirs_jog": return run(dirs(3.2))
