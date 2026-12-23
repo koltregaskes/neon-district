@@ -73,7 +73,7 @@
   "aim_slew": 1080
  },
  "weapons": {
-  "rivet_driver": {
+  "driver": {
    "family": "punch",
    "grip": [
     -0.165,
@@ -110,7 +110,7 @@
     "body_c": 13.0
    }
   },
-  "plate_cutter": {
+  "cutter": {
    "family": "cut",
    "grip": [
     -0.165,
@@ -147,7 +147,7 @@
     "body_c": 22
    }
   },
-  "arc_caster": {
+  "arc": {
    "family": "disrupt",
    "grip": [
     -0.165,

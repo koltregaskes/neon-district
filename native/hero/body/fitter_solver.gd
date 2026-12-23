@@ -546,8 +546,8 @@ func solve(st: Dictionary, events: Array, dt: float) -> void:
 	var aim: Vector3 = st.get("aim", pos + _yawb(facing) * Vector3(0, 1.2, 10))
 	var aw: float = clampf(st.get("aim_weight", 0.0), 0.0, 1.0)
 	var time: float = st.get("time", 0.0)
-	var wname: String = String(st.get("weapon", "rivet_driver"))
-	var wp: Dictionary = weapons.get(wname, weapons["rivet_driver"])
+	var wname: String = String(st.get("weapon", "driver"))
+	var wp: Dictionary = weapons.get(wname, weapons["driver"])
 	var vh := _h(vel)
 	var speed := vh.length()
 	var vdir := vh / speed if speed > 1e-4 else Vector3.ZERO

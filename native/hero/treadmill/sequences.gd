@@ -53,7 +53,7 @@ static func run(cmds: Array, start := Vector3.ZERO, facing0 := 0.0) -> Array:
 			out.append({"state": {
 				"pos": pos, "vel": vel, "facing": facing, "aim": aim, "aim_weight": float(c.get("aw", 1.0)),
 				"action": StringName(c.get("action", "idle")), "action_phase": StringName(c.get("action_phase", "active")), "action_t": 0.0,
-				"parts": {}, "alive": true, "seed": 7, "time": t, "weapon": StringName("rivet_driver")}, "events": ev})
+				"parts": {}, "alive": true, "seed": 7, "time": t, "weapon": StringName("driver")}, "events": ev})
 	return out
 
 static func names() -> Array:

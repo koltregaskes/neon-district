@@ -3,8 +3,8 @@
  "radius": 0.36,
  "height": 1.86,
  "mass": 112.0,
- "max_speed": 5.2,
- "turn_rate": 9.42,
+ "max_speed": 6.6,
+ "turn_rate": 26.0,
  "parts": {
   "head": {
    "hp": 40,
@@ -301,10 +301,10 @@
  },
  "actions": {
   "dodge": {
-   "windup_ticks": 3,
-   "active_ticks": 16,
-   "recover_ticks": 11,
-   "reach": 3.4,
+   "windup_ticks": 1,
+   "active_ticks": 13,
+   "recover_ticks": 3,
+   "reach": 5.4,
    "arc_deg": 0
   },
   "reload_or_vent": {
@@ -328,47 +328,68 @@
    "reach": 0,
    "arc_deg": 0
   },
-  "fire_rivet_driver": {
+  "fire_driver": {
    "windup_ticks": 1,
    "active_ticks": 2,
    "recover_ticks": 9,
    "reach": 40,
    "arc_deg": 1.5
   },
-  "alt_rivet_driver": {
+  "alt_driver": {
    "windup_ticks": 14,
    "active_ticks": 4,
    "recover_ticks": 22,
    "reach": 40,
    "arc_deg": 1.5
   },
-  "fire_plate_cutter": {
-   "windup_ticks": 2,
-   "active_ticks": 6,
-   "recover_ticks": 4,
-   "reach": 2.6,
-   "arc_deg": 35
+  "fire_cutter": {
+   "windup_ticks": 1,
+   "active_ticks": 2,
+   "recover_ticks": 3,
+   "reach": 26.0,
+   "arc_deg": 2.0
   },
-  "alt_plate_cutter": {
-   "windup_ticks": 10,
-   "active_ticks": 18,
-   "recover_ticks": 14,
-   "reach": 3.2,
-   "arc_deg": 70
+  "alt_cutter": {
+   "windup_ticks": 18,
+   "active_ticks": 4,
+   "recover_ticks": 16,
+   "reach": 26.0,
+   "arc_deg": 40.0
   },
-  "fire_arc_caster": {
+  "fire_arc": {
    "windup_ticks": 6,
    "active_ticks": 3,
    "recover_ticks": 15,
    "reach": 22,
    "arc_deg": 8
   },
-  "alt_arc_caster": {
+  "alt_arc": {
    "windup_ticks": 24,
    "active_ticks": 6,
    "recover_ticks": 30,
    "reach": 9,
    "arc_deg": 360
+  },
+  "idle": {
+   "windup_ticks": 0,
+   "active_ticks": 0,
+   "recover_ticks": 0,
+   "reach": 0,
+   "arc_deg": 0
+  },
+  "spawn": {
+   "windup_ticks": 0,
+   "active_ticks": 48,
+   "recover_ticks": 0,
+   "reach": 0,
+   "arc_deg": 0
+  },
+  "shutdown": {
+   "windup_ticks": 0,
+   "active_ticks": 90,
+   "recover_ticks": 0,
+   "reach": 0,
+   "arc_deg": 0
   }
  },
  "sockets": [
