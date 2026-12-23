@@ -53,7 +53,7 @@ func special(n: String) -> Material:
 		m.roughness = 0.25
 		m.emission_enabled = true
 		m.emission_texture = tex
-		m.emission_energy_multiplier = 3.2 if signs[id]["style"] == "neon" else 1.6
+		m.emission_energy_multiplier = 2.1 if signs[id]["style"] == "neon" else 1.0
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	else:
 		return null
