@@ -65,9 +65,9 @@ func signboard(n: String, pos: Vector3, yaw: float, light := 1.0) -> Node3D:
 	c = c.lerp(Color.from_hsv(c.h, minf(1.0, c.s * 1.5), 1.0), 0.7)
 	var fwd := Vector3(sin(deg_to_rad(yaw)), 0, cos(deg_to_rad(yaw)))
 	var area: float = float(info["w"]) * float(info["h"])
-	var l := spot(pos + fwd * 0.35, pos + fwd * 6.0 + Vector3(0, -3.5, 0), c, (4.0 + area * 1.6) * light, 20.0, 75.0, false, 1.6)
+	var l := spot(pos + fwd * 0.35, pos + fwd * 6.0 + Vector3(0, -3.5, 0), c, (3.4 + area * 1.3) * light, 10.0, 70.0, false, 1.2)
 	l.spot_attenuation = 1.2
-	omni(pos + fwd * 0.6, c, 1.6 * light, 7.0, false, 0.8)
+	omni(pos + fwd * 0.6, c, 1.4 * light, 4.5, false, 0.6)
 	return s
 
 func _ready() -> void:
@@ -123,7 +123,7 @@ func _environment() -> void:
 	env.background_color = Color(0.012, 0.016, 0.026)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.16, 0.22, 0.34)
-	env.ambient_light_energy = 0.7
+	env.ambient_light_energy = 0.22
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	if not Capture.args.has("nosky"):
 		# overcast night sky lit from below by the port: gives puddles something to mirror where SSR misses
@@ -134,14 +134,14 @@ func _environment() -> void:
 		gt.gradient = g; gt.width = 64; gt.height = 256
 		gt.fill_from = Vector2(0, 1); gt.fill_to = Vector2(0, 0)
 		var pm := PanoramaSkyMaterial.new()
-		pm.panorama = gt; pm.energy_multiplier = 2.2
+		pm.panorama = gt; pm.energy_multiplier = 1.3
 		var sky := Sky.new()
 		sky.sky_material = pm; sky.radiance_size = Sky.RADIANCE_SIZE_128
 		sky.process_mode = Sky.PROCESS_MODE_QUALITY
 		env.sky = sky
 		env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.25
+	env.tonemap_exposure = 1.05
 	env.tonemap_white = 6.0
 	env.ssao_enabled = true
 	env.ssao_radius = 1.2
@@ -599,6 +599,11 @@ func _key_lights() -> void:
 	k.spot_angle_attenuation = 2.2
 	kit("flood_tower", Vector3(22.0, 0, -36.0), -30)
 	spot(Vector3(21.7, 22.0, -35.6), Vector3(3.0, 0, -12.0), Color(1.0, 0.82, 0.62), 45.0, 70.0, 22.0, true, 0.9)
+	# work floods on the gantry: hard light across the junction so structure throws graphic shadows on the deck
+	var f1 := spot(Vector3(4.5, 8.6, -8.6), Vector3(-2.0, 0, 0.5), Color(0.8, 0.9, 1.0), 34.0, 26.0, 36.0, true, 0.5)
+	f1.shadow_blur = 0.4; f1.spot_angle_attenuation = 1.2
+	var f2 := spot(Vector3(-1.5, 8.6, -8.6), Vector3(3.5, 0, 3.0), Color(1.0, 0.78, 0.5), 22.0, 24.0, 32.0, true, 0.4)
+	f2.shadow_blur = 0.4; f2.spot_angle_attenuation = 1.2
 	var rp := ReflectionProbe.new()
 	rp.size = Vector3(46, 24, 30)
 	rp.position = Vector3(-4, 6, -2)
@@ -626,7 +631,7 @@ func _skyline() -> void:
 
 func _rain() -> void:
 	var p := GPUParticles3D.new()
-	p.amount = 42000
+	p.amount = 9000
 	p.lifetime = 1.1
 	p.preprocess = 2.0
 	p.visibility_aabb = AABB(Vector3(-40, -15, -40), Vector3(80, 45, 80))
@@ -646,7 +651,7 @@ func _rain() -> void:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(0.8, 0.88, 1.0, 0.15)
+	m.albedo_color = Color(0.8, 0.88, 1.0, 0.1)
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.billboard_keep_scale = true
 	m.vertex_color_use_as_albedo = false
@@ -659,6 +664,7 @@ func _rain() -> void:
 	p.fixed_fps = 60
 	add_child(p)
 	actors["rain"] = p
+	if Capture.args.has("norain"): p.visible = false
 	# splashes: short-lived specks kicked up off the deck
 	var sp := GPUParticles3D.new()
 	sp.amount = 1600
@@ -686,7 +692,7 @@ func _rain() -> void:
 	sp.draw_pass_1 = sq
 	sp.position = Vector3(-4, 0.04, -1)
 	sp.fixed_fps = 60
-	add_child(sp)
+	if Capture.args.has("splash"): add_child(sp)  # specks read as hanging squares; off until they are rings on the ground
 
 func _actors() -> void:
 	if ResourceLoader.exists(GEN % "char_lasher"):
@@ -714,7 +720,7 @@ func _camera() -> void:
 const FOG_BASE := 0.0055
 const SHOTS := {
 	"establish": {"target": Vector3(-5.0, 1.5, -3.5), "yaw": 32.0, "pitch": 42.0, "dist": 42.0, "fov": 27.0},
-	"duel": {"target": Vector3(-0.6, 1.0, -0.4), "yaw": 24.0, "pitch": 34.0, "dist": 17.0, "fov": 24.0},
+	"duel": {"target": Vector3(-0.6, 0.8, -0.2), "yaw": 24.0, "pitch": 36.0, "dist": 13.5, "fov": 24.0},
 	"shops": {"target": Vector3(-12.6, 2.6, -7.6), "yaw": 38.0, "pitch": 11.0, "dist": 17.0, "fov": 36.0, "fog": 0.7},
 	"edge": {"target": Vector3(3.0, -1.2, 6.5), "yaw": -34.0, "pitch": 33.0, "dist": 30.0, "fov": 30.0},
 	"street": {"target": Vector3(2.0, 3.0, -16.0), "yaw": 8.0, "pitch": 18.0, "dist": 30.0, "fov": 32.0, "fog": 0.7},
