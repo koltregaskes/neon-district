@@ -1,0 +1,27 @@
+{
+  "id": "feet_test",
+  "role": "test",
+  "body": {
+    "max_speed": 4.0,
+    "turn_rate": 6.0
+  },
+  "gait": {
+    "in_use": "A",
+    "A": {
+      "gait": "walk",
+      "max_speed": 4.0,
+      "turn_rate": 6.0
+    }
+  },
+  "presents": {
+    "spawn": {
+      "active_ticks": 30
+    },
+    "stagger": {
+      "active_ticks": 30
+    },
+    "shutdown": {
+      "active_ticks": 30
+    }
+  }
+}

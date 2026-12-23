@@ -33,6 +33,10 @@ From any checkout, add this branch as a second worktree and point the checker at
     git fetch origin native/play && git worktree add ../play-check origin/native/play
     PLAY_BODY=/abs/path/to/<id>.body.json godot --headless --path ../play-check/native -s res://play/tools/check_body.gd
 
+To measure foot slide as well, add `PLAY_SCENE=/abs/path/to/<body>.tscn` and list the ground-contact sockets under `feet` in the
+body file; each must be a node of that name in the scene. Gaits go under `gaits` (`{name: {max_speed, turn_rate, min_speed}}`).
+The limit is `PLAY_SLIDE_MM`, 25 by default until agreed from measurements.
+
 The first run in a new worktree needs `godot --headless --path ../play-check/native --import` once. Exit code 0 is a pass.
 
 Play it from the editor by running `play/dev/toy.tscn`.
