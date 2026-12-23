@@ -87,6 +87,26 @@ static func build(name: String) -> Array:
 			c.append({"dur": 1.5, "aim": 0.0, "action": "shutdown"})
 			c.append({"dur": 0.3, "aim": 0.0, "action": "shutdown", "action_phase": "done"})
 			return run(c)
+		"review":
+			# ten seconds: run, stop, turn 180 degrees, fire each weapon, dodge, stagger
+			var v := Vector2(0.0, 1.0) * (5.4 / (13.0 * TICK))
+			return run([
+				{"dur": 0.4, "aim": 0.0},
+				{"dur": 2.0, "move": Vector2(0.0, 5.0), "aim": 0.0},
+				{"dur": 0.8, "aim": 0.0},
+				{"dur": 0.5, "aim": 0.0, "aim_to": 180.0},
+				{"dur": 0.5, "aim": 180.0},
+				{"dur": 0.5, "aim": 180.0, "aim_to": 0.0},
+				{"dur": 0.9, "aim": 0.0, "weapon": "cutter", "fire": 10.0, "action": "fire_cutter"},
+				{"dur": 0.9, "aim": 0.0, "weapon": "driver", "fire": 4.0, "action": "fire_driver"},
+				{"dur": 0.9, "aim": 0.0, "weapon": "arc", "fire": 2.0, "action": "fire_arc"},
+				{"dur": 0.3, "aim": 0.0},
+				{"dur": 1.0 * TICK, "aim": 0.0, "action": "dodge", "action_phase": "windup"},
+				{"dur": 13.0 * TICK, "aim": 0.0, "move": v, "snap": true, "action": "dodge", "action_phase": "active"},
+				{"dur": 3.0 * TICK, "aim": 0.0, "snap": true, "action": "dodge", "action_phase": "recover"},
+				{"dur": 0.7, "aim": 0.0},
+				{"dur": 20.0 * TICK, "aim": 0.0, "action": "stagger"},
+				{"dur": 0.75, "aim": 0.0}])
 		"gate2":
 			return run([
 				{"dur": 0.6, "aim": 0.0},
