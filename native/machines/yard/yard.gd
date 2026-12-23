@@ -420,6 +420,11 @@ func _measure(n: String, start := 0, count := -1, b_in: MachineBody = null, chec
 	if b_in == null:
 		r["final_state"] = s.frames[end - 1]["state"]
 		r["final_pose"] = _pose_of(b)
+		if trace:
+			print("YARD   end %s body spr=%s rot=%s drop=%.4f kick=%s omega=%.4f acc=%s facing_state=%.4f" % [n, b._spr_pos, b._spr_rot, b._drop, b._kick, b._omega, b._acc, float(r["final_state"]["facing"])])
+			for L in b.legs:
+				var e: Vector3 = L.pos - b.global_transform * L.home
+				print("YARD   end %s leg %s swing=%s contact=%s y=%.4f t=%.2f off=%.1fmm yaw_off=%.2fdeg" % [n, L.id, L.swing, L.contact, L.pos.y, L.sw_t, e.length() * 1000.0, rad_to_deg(wrapf(L.yaw - b.global_rotation.y, -PI, PI))])
 		b.clear_debris(); b.queue_free()
 	r["hash"] = hash(r["hashes"])
 	r.erase("hashes")

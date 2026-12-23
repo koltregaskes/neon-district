@@ -463,8 +463,11 @@ func _gait(delta: float, cont: bool, v_loc: Vector3, act: Dictionary) -> void:
 	if tripod: budget = minf(budget, cfg["stroke"])
 	T = minf(T, budget / maxf(plan * duty, 0.01))
 	T = clampf(T, 1.12 if tripod else cfg["t_floor"], cfg["t_max"])
-	var swing_frac := 1.0 - duty
 	var moving := eff > 0.06
+	if not moving and not tripod:
+		# squaring up after a stop: the diagonal pairs step in two unhurried beats
+		duty = 0.5; mix = 1.0; T = 0.84
+	var swing_frac := 1.0 - duty
 	if cont and moving and not _was_moving:
 		_clock = 0.0                # setting off: the first pair lifts now, not when its turn comes round
 		for L in legs: L.done = false
