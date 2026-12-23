@@ -597,6 +597,159 @@ def billboard_frame():
     body = hs.part("billboard", P, bevel=0.003)
     hs.part("billboard_lamps", [hs.box((0.3, 0.12, 0.06), (x, -0.5, 6.35), material="emit_white") for x in (-2, 0, 2)], bevel=0.002, parent=body)
 
+def _festoon(emit):
+    rnd = random.Random(11)
+    pts = hs.sag((-6, 0, 0), (6, 0, 0), 1.1, n=24)
+    P = [hs.tube(pts, 0.012, material="rubber_black", segs=6)]
+    B = []
+    for i in range(2, 23, 2):
+        x, y, z = pts[i]
+        P.append(hs.cyl(0.022, 0.06, (x, y, z - 0.04), segs=8, material="plastic_dark"))
+        B.append(hs.sphere(0.05, (x, y, z - 0.11), (1, 1, 1.25), segs=10, rings=6, material=emit))
+    body = hs.part("festoon", P, bevel=0, do_finish=False)
+    hs.part("festoon_bulbs", B, bevel=0, do_finish=False, parent=body)
+
+@module
+def festoon_warm(): _festoon("emit_amber")
+@module
+def festoon_cool(): _festoon("emit_cyan")
+
+def _neon_tube(emit):
+    """4 m neon tube on stand-off brackets; origin at centre, tube runs along X, mounts on a wall facing -Y."""
+    P = [hs.box((0.03, 0.08, 0.03), (x, 0.04, 0), material="steel_dark") for x in (-1.8, -0.6, 0.6, 1.8)]
+    P.append(hs.box((0.12, 0.06, 0.08), (2.05, 0.05, 0), material="plastic_dark"))
+    body = hs.part("neon_mount", P, bevel=0.002)
+    hs.part("neon_tube", [hs.cyl(0.018, 4.0, (0, 0, 0), (0, 90, 0), segs=10, material=emit)], bevel=0, do_finish=False, parent=body)
+
+for _c in ("cyan", "magenta", "amber", "green", "red", "white"):
+    def _mk(c=_c): _neon_tube("emit_" + c)
+    _mk.__name__ = "neon_" + _c
+    module(_mk)
+
+def _vending(paint, emit, logo):
+    P = [hs.box((1.0, 0.8, 1.9), (0, 0, 0.98), material=paint), hs.box((1.04, 0.84, 0.06), (0, 0, 0.03), material="steel_dark"),
+         hs.box((1.04, 0.86, 0.1), (0, 0, 1.95), material="steel_dark")]
+    hs.groove(P[0], (0.62, 0.06, 1.25), (-0.14, -0.4, 1.15), material="plastic_dark")
+    hs.groove(P[0], (0.5, 0.06, 0.2), (-0.14, -0.4, 0.3), material="plastic_dark")
+    P.append(hs.box((0.2, 0.02, 0.5), (0.34, -0.41, 1.25), material="steel_bare"))
+    P += [hs.box((0.6, 0.02, 0.012), (-0.14, -0.375, 0.62 + i * 0.25), material="steel_bare") for i in range(5)]
+    P.append(hs.bolts([(0.34, -0.42, 1.42), (0.34, -0.42, 1.3), (0.3, -0.42, 1.1), (0.38, -0.42, 1.1)], r=0.014, h=0.01, normal=(0, -1, 0)))
+    P.append(dec("logo%d" % logo, 0.22, (0.34, -0.401, 1.7), (90, 0, 0)))
+    P.append(dec("label2", 0.1, (0.34, -0.401, 0.85), (90, 0, 0)))
+    body = hs.part("vending", P, bevel=0.006)
+    G = [hs.box((0.6, 0.01, 1.22), (-0.14, -0.365, 1.15), material=emit)]
+    rnd = random.Random(logo)
+    cols = ["paint_red", "paint_teal", "paint_yellow", "paint_white", "paint_orange"]
+    for r in range(5):
+        for c in range(6):
+            G.append(hs.cyl(0.033, 0.12, (-0.39 + c * 0.1, -0.39, 0.7 + r * 0.25), segs=8, material=rnd.choice(cols)))
+    hs.part("vending_glow", G, bevel=0, do_finish=False, parent=body)
+
+@module
+def vending_a(): _vending("paint_blue", "emit_white", 1)
+@module
+def vending_b(): _vending("paint_red", "emit_amber", 2)
+
+@module
+def crate_stack():
+    """Stacked returnable plastic crates, two columns: ribbed sides, hand holes, a few bottles showing."""
+    rnd = random.Random(5)
+    P = []
+    for col, n in ((0, 5), (1, 3)):
+        for i in range(n):
+            m = rnd.choice(["paint_blue", "paint_red", "paint_yellow", "paint_teal"])
+            cx, cy, cz, rz = col * 0.5 + rnd.uniform(-0.015, 0.015), rnd.uniform(-0.015, 0.015), 0.14 + i * 0.285, rnd.uniform(-3, 3)
+            b = hs.box((0.45, 0.33, 0.27), (cx, cy, cz), (0, 0, rz), material=m)
+            hs.groove(b, (0.39, 0.27, 0.2), (cx, cy, cz + 0.135), (0, 0, rz), material="plastic_dark")
+            for sy in (-1, 1):
+                hs.groove(b, (0.12, 0.04, 0.035), (cx, cy + sy * 0.165, cz + 0.07), (0, 0, rz), material="plastic_dark")
+                for k in range(5):
+                    P.append(hs.box((0.012, 0.008, 0.2), (cx - 0.18 + k * 0.09, cy + sy * 0.168, cz - 0.02), (0, 0, rz), material=m))
+            P.append(b)
+        top = 0.14 + (n - 1) * 0.285
+        for k in range(6):
+            P.append(hs.cyl(0.03, 0.2, (col * 0.5 - 0.13 + (k % 3) * 0.13, -0.07 + (k // 3) * 0.14, top + 0.06), segs=8, material=rnd.choice(["glass_dark", "paint_olive", "glass_dark"])))
+    hs.part("crates", P, bevel=0.004)
+
+@module
+def ground_cables():
+    """Service cables snaking 8 m across the deck through a rubber cable ramp."""
+    rnd = random.Random(9)
+    P = []
+    for i in range(4):
+        y0 = (i - 1.5) * 0.07
+        pts = [(-4 + t * 8 / 16, y0 + 0.35 * math.sin(t * 0.7 + i * 1.3) + rnd.uniform(-0.03, 0.03), 0.022 + (0.05 if 7 <= t <= 9 else 0)) for t in range(17)]
+        P.append(hs.tube(pts, rnd.choice([0.018, 0.022, 0.028]), material=rnd.choice(["rubber_black", "rubber_black", "paint_orange", "paint_yellow"]), segs=6))
+    P.append(hs.prism([(-0.35, 0), (0.35, 0), (0.2, 0.075), (-0.2, 0.075)], 0.9, (0, 0.45, 0), (90, 0, 0), material="rubber_black"))
+    P.append(hs.prism([(-0.16, 0.076), (0.16, 0.076), (0.16, 0.082), (-0.16, 0.082)], 0.86, (0, 0.43, 0), (90, 0, 0), material="paint_yellow"))
+    hs.part("ground_cables", P, bevel=0, do_finish=False)
+
+@module
+def gas_rack():
+    """Rack of six gas bottles with chain and regulator."""
+    P = [hs.box((1.3, 0.05, 0.05), (0, -0.2, 0.9), material="steel_dark"), hs.box((1.3, 0.05, 0.05), (0, 0.28, 0.9), material="steel_dark"),
+         hs.box((1.3, 0.5, 0.04), (0, 0.04, 0.02), material="chequer_plate")]
+    for sx in (-1, 1):
+        P.append(hs.box((0.05, 0.05, 1.3), (sx * 0.65, 0.28, 0.65), material="steel_dark"))
+        P.append(hs.box((0.05, 0.5, 0.05), (sx * 0.65, 0.04, 0.9), material="steel_dark"))
+    cols = ["paint_red", "paint_grey", "paint_blue", "paint_grey", "paint_orange", "paint_white"]
+    for i in range(6):
+        x = -0.5 + i * 0.2
+        P.append(hs.lathe([(0, 0.04), (0.085, 0.04), (0.095, 0.08), (0.095, 1.15), (0.07, 1.28), (0.03, 1.33), (0.03, 1.4), (0, 1.4)], (x, 0.04, 0), segs=14, material=cols[i]))
+        P.append(hs.cyl(0.045, 0.1, (x, 0.04, 1.44), segs=10, material="steel_bare"))
+    P.append(hs.tube(hs.sag((-0.65, -0.23, 0.9), (0.65, -0.23, 0.9), 0.08, n=10), 0.008, material="steel_bare", segs=5))
+    hs.part("gas_rack", P, bevel=0.004)
+
+@module
+def window_lit():
+    """Lit office window, 2.4 x 1.3 m, with frame, mullions and half-drawn blind; mounts on a wall facing -Y."""
+    P = [hs.box((2.5, 0.12, 1.4), (0, 0.06, 0), material="steel_dark")]
+    hs.groove(P[0], (2.36, 0.06, 1.26), (0, 0, 0), material="plastic_dark")
+    for x in (-0.6, 0.6):
+        P.append(hs.box((0.04, 0.05, 1.26), (x, 0.02, 0), material="steel_dark"))
+    P += [hs.box((2.36, 0.02, 0.03), (0, 0.035, 0.6 - i * 0.07), (12, 0, 0), material="paint_white") for i in range(7)]
+    P.append(hs.box((2.6, 0.2, 0.04), (0, 0.02, -0.72), material="concrete"))
+    body = hs.part("window", P, bevel=0.004)
+    hs.part("window_glow", [hs.box((2.34, 0.01, 1.24), (0, 0.05, 0), material="emit_amber")], bevel=0, do_finish=False, parent=body)
+
+@module
+def mast():
+    """Roof antenna mast, 7 m, with dishes, whip aerials and a red obstruction lamp."""
+    P = [hs.cyl(0.06, 7.0, (0, 0, 3.5), segs=10, material="steel_bare"), hs.box((0.5, 0.5, 0.06), (0, 0, 0.03), material="steel_dark")]
+    for i, (z, a) in enumerate(((5.2, 20), (4.3, 140), (3.5, 250))):
+        r = math.radians(a)
+        P.append(hs.lathe([(0, 0), (0.2, 0.03), (0.33, 0.1), (0.35, 0.13), (0.33, 0.12), (0.2, 0.05), (0, 0.02)], (math.cos(r) * 0.22, math.sin(r) * 0.22, z), (90, 0, a + 90), segs=18, material="paint_white"))
+        P.append(hs.box((0.2, 0.04, 0.04), (math.cos(r) * 0.12, math.sin(r) * 0.12, z), (0, 0, a), material="steel_dark"))
+    for dx in (-0.25, 0.25):
+        P.append(hs.cyl(0.008, 1.6, (dx, 0, 6.6), segs=5, material="steel_bare"))
+    P.append(hs.box((0.6, 0.03, 0.03), (0, 0, 5.9), material="steel_bare"))
+    for a in (0, 120, 240):
+        r = math.radians(a)
+        P.append(hs.tube([(0, 0, 4.8), (math.cos(r) * 1.6, math.sin(r) * 1.6, 0.05)], 0.006, material="steel_bare", segs=4))
+    body = hs.part("mast", P, bevel=0.002)
+    hs.part("mast_lamp", [hs.sphere(0.07, (0, 0, 7.06), segs=10, rings=6, material="emit_red")], bevel=0, do_finish=False, parent=body)
+
+@module
+def beacon_post():
+    """Low amber marker light on a striped post, used along plant routes."""
+    P = [hs.lathe([(0, 0), (0.1, 0), (0.1, 0.04), (0.06, 0.06), (0.06, 0.55), (0.08, 0.57), (0.08, 0.6), (0, 0.6)], segs=14, material="paint_black"),
+         hs.cyl(0.062, 0.1, (0, 0, 0.3), segs=14, material="paint_yellow")]
+    body = hs.part("beacon_post", P, bevel=0.003)
+    hs.part("beacon_lens", [hs.lathe([(0, 0.6), (0.065, 0.6), (0.06, 0.7), (0.03, 0.74), (0, 0.745)], segs=14, material="emit_amber")], bevel=0, do_finish=False, parent=body)
+
+@module
+def litter():
+    """A drift of rubbish for kerbs and corners: flattened cartons, cans, a bag."""
+    rnd = random.Random(21)
+    P = []
+    for i in range(7):
+        P.append(hs.box((rnd.uniform(0.2, 0.5), rnd.uniform(0.15, 0.35), 0.012), (rnd.uniform(-0.9, 0.9), rnd.uniform(-0.5, 0.5), 0.008 + i * 0.004), (rnd.uniform(-3, 3), rnd.uniform(-3, 3), rnd.uniform(0, 180)), material=rnd.choice(["concrete_panels", "paint_white", "paint_grey"])))
+    for i in range(9):
+        P.append(hs.cyl(0.033, 0.12, (rnd.uniform(-1.0, 1.0), rnd.uniform(-0.6, 0.6), 0.034), (90, 0, rnd.uniform(0, 180)), segs=8, material=rnd.choice(["paint_red", "paint_teal", "steel_bare", "paint_yellow"])))
+    P.append(hs.sphere(0.28, (0.5, 0.2, 0.16), (1.0, 0.8, 0.6), segs=10, rings=6, material="plastic_dark"))
+    P.append(hs.sphere(0.22, (0.15, 0.35, 0.13), (1.0, 0.9, 0.6), segs=10, rings=6, material="plastic_dark"))
+    hs.part("litter", P, bevel=0, do_finish=False)
+
 def sign(name):
     s = SIGNS[name]
     w, h = s["w"], s["h"]
@@ -621,4 +774,4 @@ if __name__ == "__main__":
     for n in names:
         hs.reset()
         MODULES[n]()
-        hs.export(n, ground=0.0 if not n.startswith(("sign_", "cable", "beam", "catwalk")) else None, ao_dist=1.2 if n in ("crane_gantry",) else 0.6)
+        hs.export(n, ground=0.0 if not n.startswith(("sign_", "cable", "beam", "catwalk", "festoon", "neon_", "window")) else None, ao_dist=1.2 if n in ("crane_gantry",) else 0.6)

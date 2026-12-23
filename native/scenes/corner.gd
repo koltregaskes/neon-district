@@ -79,6 +79,7 @@ func _ready() -> void:
 	_overhead()
 	_key_lights()
 	_skyline()
+	_dressing()
 	_rain()
 	_actors()
 	_camera()
@@ -374,6 +375,129 @@ func _lower_level() -> void:
 	fv.material = fm
 	add_child(fv)
 
+func _steam(pos: Vector3, col := Color(0.8, 0.86, 0.95), amount := 28) -> void:
+	var p := GPUParticles3D.new()
+	p.amount = amount
+	p.lifetime = 5.0
+	p.preprocess = 5.0
+	p.randomness = 1.0
+	p.visibility_aabb = AABB(Vector3(-4, -1, -4), Vector3(8, 10, 8))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = 0.25
+	pm.direction = Vector3(0.25, 1, 0.1)
+	pm.spread = 14.0
+	pm.initial_velocity_min = 0.5; pm.initial_velocity_max = 1.1
+	pm.gravity = Vector3(0.12, 0.05, 0.05)
+	pm.scale_min = 0.7; pm.scale_max = 1.5
+	var sc := Curve.new(); sc.add_point(Vector2(0, 0.25)); sc.add_point(Vector2(1, 1.0))
+	var sct := CurveTexture.new(); sct.curve = sc; pm.scale_curve = sct
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.15, 0.6, 1.0])
+	g.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.5), Color(1, 1, 1, 0.22), Color(1, 1, 1, 0)])
+	var gt := GradientTexture1D.new(); gt.gradient = g; pm.color_ramp = gt
+	pm.angle_min = 0.0; pm.angle_max = 360.0
+	p.process_material = pm
+	var q := QuadMesh.new(); q.size = Vector2(2.4, 2.4)
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	m.albedo_color = Color(col.r, col.g, col.b, 0.55)
+	m.albedo_texture = _puff()
+	m.vertex_color_use_as_albedo = true
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.billboard_keep_scale = true
+	m.proximity_fade_enabled = true; m.proximity_fade_distance = 0.6
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.backlight_enabled = true; m.backlight = Color(0.6, 0.6, 0.6)
+	q.material = m
+	p.draw_pass_1 = q
+	p.position = pos
+	p.fixed_fps = 60
+	add_child(p)
+
+var _puff_tex: ImageTexture
+func _puff() -> ImageTexture:
+	if _puff_tex: return _puff_tex
+	var n := 128
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var r := RandomNumberGenerator.new(); r.seed = 77
+	var blobs := []
+	for i in 9:
+		blobs.append(Vector3(r.randf_range(0.3, 0.7), r.randf_range(0.3, 0.7), r.randf_range(0.14, 0.3)))
+	for y in n:
+		for x in n:
+			var a := 0.0
+			var u := Vector2(x, y) / float(n)
+			for b in blobs:
+				var d: float = u.distance_to(Vector2(b.x, b.y)) / b.z
+				a += maxf(0.0, 1.0 - d * d) * 0.45
+			a *= smoothstep(0.5, 0.25, u.distance_to(Vector2(0.5, 0.5)))
+			img.set_pixel(x, y, Color(1, 1, 1, clampf(a, 0.0, 1.0)))
+	_puff_tex = ImageTexture.create_from_image(img)
+	return _puff_tex
+
+func _dressing() -> void:
+	# neon tubing tracing the shop fronts and upper container edges
+	var ncol := ["cyan", "magenta", "amber", "green", "magenta", "cyan"]
+	var xs := [-7.2, -13.5, -19.8]
+	for i in xs.size():
+		var x: float = xs[i]
+		kit("neon_" + ncol[i], Vector3(x - 1.0, 2.72, -8.0), 0)
+		kit("neon_" + ncol[i + 3], Vector3(x + 0.6, 5.3 + (i % 2) * 2.59, -8.0), 0)
+		omni(Vector3(x - 1.0, 2.7, -7.5), [Color(0.1, 0.9, 1.0), Color(1.0, 0.15, 0.7), Color(1.0, 0.6, 0.15)][i], 1.6, 5.0, false, 1.5)
+	kit("neon_green", Vector3(-3.82, 3.0, -17.0), 90)
+	kit("neon_red", Vector3(-3.82, 3.0, -27.0), 90)
+	kit("neon_amber", Vector3(-3.82, 8.2, -22.0), 90)
+	omni(Vector3(-3.2, 3.0, -17.0), Color(0.2, 1.0, 0.4), 1.8, 6.0, false, 1.5)
+	omni(Vector3(-3.2, 3.0, -27.0), Color(1.0, 0.12, 0.1), 1.8, 6.0, false, 1.5)
+	# festoon strings over the shop fronts and across the branch street
+	kit("festoon_warm", Vector3(-17.0, 4.5, -6.4), 0)
+	kit("festoon_warm", Vector3(-7.0, 4.5, -6.2), 4)
+	kit("festoon_cool", Vector3(-11.0, 5.2, -2.5), 32)
+	kit("festoon_warm", Vector3(2.0, 5.4, -12.5), 0)
+	kit("festoon_cool", Vector3(2.0, 5.8, -20.5), 3)
+	kit("festoon_warm", Vector3(2.0, 5.2, -27.5), -3)
+	for p in [Vector3(-17.0, 3.6, -6.4), Vector3(-7.0, 3.6, -6.2), Vector3(2.0, 4.4, -12.5), Vector3(2.0, 4.3, -27.5)]:
+		omni(p, Color(1.0, 0.7, 0.36), 2.2, 9.0, false, 1.0)
+	omni(Vector3(-11.0, 4.2, -2.5), Color(0.3, 0.85, 1.0), 1.6, 8.0, false, 1.0)
+	omni(Vector3(2.0, 4.8, -20.5), Color(0.3, 0.85, 1.0), 2.0, 9.0, false, 1.0)
+	# vending machines, crates, gas racks along the fronts
+	for v in [["vending_a", Vector3(-10.4, 0.02, -7.5), 0.0, Color(0.85, 0.92, 1.0)], ["vending_b", Vector3(-16.7, 0.02, -7.5), 0.0, Color(1.0, 0.62, 0.25)], ["vending_a", Vector3(9.3, 0.02, -7.3), -8.0, Color(0.85, 0.92, 1.0)], ["vending_b", Vector3(-3.45, 0.02, -19.6), 90.0, Color(1.0, 0.62, 0.25)]]:
+		kit(v[0], v[1], v[2])
+		var f := Vector3(sin(deg_to_rad(v[2])), 0, cos(deg_to_rad(v[2])))
+		omni(v[1] + f * 0.9 + Vector3(0, 1.2, 0), v[3], 1.5, 4.5, false, 0.8)
+	kit("crate_stack", Vector3(-9.1, 0.02, -7.35), 0)
+	kit("crate_stack", Vector3(-15.3, 0.02, -7.3), 8)
+	kit("crate_stack", Vector3(-21.9, 0.02, -7.2), 178)
+	kit("crate_stack", Vector3(7.2, 0.02, -13.2), 92)
+	kit("gas_rack", Vector3(-3.55, 0.02, -12.4), 90)
+	kit("gas_rack", Vector3(14.2, 0.02, -7.3), 0)
+	kit("ground_cables", Vector3(-12.0, 0.02, -5.6), 14)
+	kit("ground_cables", Vector3(4.6, 0.02, 5.6), -8)
+	kit("ground_cables", Vector3(2.4, 0.02, -15.0), 84)
+	kit("ground_cables", Vector3(-19.0, 0.02, 5.4), 6)
+	# lit windows on the warehouse bays, masts on the roofs
+	for z in [-19.6, -24.4]:
+		kit("window_lit", Vector3(-3.86, 6.4, z), 90)
+	kit("window_lit", Vector3(-3.86, 6.4, -31.0), 90)
+	kit("mast", Vector3(-7.2, 10.38, -9.3), 0)
+	kit("mast", Vector3(-19.8, 10.38, -9.3), 70)
+	kit("mast", Vector3(-12.8, 18.15, -12.2), 30)
+	kit("mast", Vector3(11.2, 7.79, -11.6), 110)
+	# amber route markers along the plant lane, rubbish in the corners
+	for ix in range(-5, 4):
+		for z in [-4.35, 4.35]:
+			if (ix + (1 if z > 0 else 0)) % 2 == 0:
+				kit("beacon_post", Vector3(ix * 4.0 + 1.0, 0.02, z), 0)
+	for l in [[Vector3(-5.0, 0.02, -7.3), 20.0], [Vector3(-12.2, 0.02, -7.5), 200.0], [Vector3(-23.0, 0.02, -6.6), 70.0], [Vector3(-1.2, 0.02, -9.6), 130.0], [Vector3(7.4, 0.02, -8.6), 310.0], [Vector3(13.0, 0.02, 6.9), 45.0], [Vector3(-9.0, 0.02, 7.2), 160.0], [Vector3(6.8, 0.02, -24.0), 95.0]]:
+		kit("litter", l[0], l[1])
+	# steam off the vent, a drain and the noodle stall
+	_steam(Vector3(-10.4, 2.6, -8.6), Color(1.0, 0.92, 0.85), 22)
+	_steam(Vector3(-1.5, 0.1, 2.0))
+	_steam(Vector3(6.0, 0.1, -11.0))
+	_steam(Vector3(-18.0, 0.1, 6.0), Color(0.8, 0.86, 0.95), 20)
+
 func _overhead() -> void:
 	# catwalk bridge over the branch street mouth, beams and cables: the layer above the play plane
 	for i in 3:
@@ -501,7 +625,7 @@ func _camera() -> void:
 const SHOTS := {
 	"establish": {"target": Vector3(-5.0, 1.5, -3.5), "yaw": 32.0, "pitch": 42.0, "dist": 42.0, "fov": 27.0},
 	"duel": {"target": Vector3(-0.4, 1.0, -0.2), "yaw": 30.0, "pitch": 36.0, "dist": 22.0, "fov": 24.0},
-	"shops": {"target": Vector3(-12.0, 2.2, -7.0), "yaw": 62.0, "pitch": 14.0, "dist": 19.0, "fov": 30.0, "fog": 0.45},
+	"shops": {"target": Vector3(-12.6, 2.6, -7.6), "yaw": 38.0, "pitch": 11.0, "dist": 17.0, "fov": 36.0, "fog": 0.5},
 	"edge": {"target": Vector3(2.0, -3.0, 10.0), "yaw": -32.0, "pitch": 40.0, "dist": 34.0, "fov": 30.0},
 	"street": {"target": Vector3(2.0, 3.0, -16.0), "yaw": 8.0, "pitch": 18.0, "dist": 30.0, "fov": 32.0, "fog": 0.4},
 }

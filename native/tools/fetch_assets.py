@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch CC0 Poly Haven assets by ID into the git-ignored cache (native/assets/ext).
+"""Fetch CC0 Poly Haven assets by ID and open-licence fonts into the git-ignored cache (native/assets/ext).
 
 Usage: fetch_assets.py            # everything in art/asset_manifest.json
 The manifest is the rights ledger source: every ID listed is CC0 (polyhaven.com/license).
@@ -49,6 +49,8 @@ with cf.ThreadPoolExecutor(8) as ex:
     for t in MAN.get("textures", []): jobs.append(ex.submit(texture, t, MAN.get("texture_res", "2k")))
     for m in MAN.get("models", []): jobs.append(ex.submit(model, m, MAN.get("model_res", "2k")))
     for h in MAN.get("hdris", []): jobs.append(ex.submit(hdri, h, MAN.get("hdri_res", "2k")))
+    for src, name in MAN.get("fonts", []):
+        jobs.append(ex.submit(lambda s=src, n=name: (dl("https://raw.githubusercontent.com/google/fonts/main/" + s, os.path.join(EXT, "fonts", n)), n)[1]))
     bad = 0
     for j in jobs:
         try: print("ok", j.result())

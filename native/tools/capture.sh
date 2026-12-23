@@ -6,6 +6,8 @@ set -euo pipefail
 . "$(dirname "$0")/env.sh"
 MODE="${1:-stills}"; RES="${2:-2560x1440}"
 SCENE=res://scenes/corner.tscn
+# import any new or changed generated assets first, so a stale cache can never silently drop modules
+gd 1800 --headless --import >/dev/null
 if [ "$MODE" = stills ]; then
   OUT="$NATIVE/out/stills"; mkdir -p "$OUT"
   EXTRA=(); [ -n "${3:-}" ] && EXTRA=(--shot="$3")

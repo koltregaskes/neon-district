@@ -11,7 +11,7 @@ gd() {
   if [ "$(uname)" = "Linux" ] && [ -z "${DISPLAY:-}" ]; then cmd=(xvfb-run -a -s "-screen 0 2560x1440x24" "${cmd[@]}"); fi
   local rc=0; timeout "$t" "${cmd[@]}" >"$log" 2>&1 || rc=$?
   grep -vE "^$|ALSA|audio_driver|init_output_device|dummy driver" "$log" | grep -E "CAPTURE|CORNER|ERROR|WARNING|BENCH|BOT|LINT|Movie|frames at|render time" || true
-  if grep -qE "SCRIPT ERROR|Parse Error|Failed to load script" "$log"; then echo "FAIL: script errors (log $log)"; return 90; fi
+  if grep -qE "SCRIPT ERROR|Parse Error|Failed to load script|missing kit module" "$log"; then echo "FAIL: script errors (log $log)"; return 90; fi
   if [ $rc -ne 0 ]; then echo "FAIL: engine exit $rc (log $log)"; return $rc; fi
   rm -f "$log"
 }
