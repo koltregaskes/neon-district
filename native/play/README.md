@@ -22,7 +22,18 @@ All tools take their settings from environment variables, never from command-lin
 | `tools/determinism.sh` | Bot on three seeds, each recording replayed in two fresh launches, hashes compared |
 | `tools/clip.sh <name> <frames> [bot:<seed>] [encounter] [seed]` | Fixed-step 60 fps clip plus frames, events and a replay under `native/out/play/<name>/` |
 | `tools/sheet.py <frames> <out.jpg> <frame>` | Contact sheet of the frames around one moment |
+| `tools/check_body.gd` | Does a body file plug into the play data: names, required keys, phase lengths (see below) |
+| `tools/bench.gd` | Worst-case crowd, simulation tick times, average and 99th percentile |
 | `tools/build.sh [toy\|ship] [windows macos linux]` | Release builds with size and time, failing over the size budget |
+
+### Checking a body file without merging this branch
+
+From any checkout, add this branch as a second worktree and point the checker at your file (absolute path):
+
+    git fetch origin native/play && git worktree add ../play-check origin/native/play
+    PLAY_BODY=/abs/path/to/<id>.body.json godot --headless --path ../play-check/native -s res://play/tools/check_body.gd
+
+The first run in a new worktree needs `godot --headless --path ../play-check/native --import` once. Exit code 0 is a pass.
 
 Play it from the editor by running `play/dev/toy.tscn`.
 
