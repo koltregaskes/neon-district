@@ -1090,7 +1090,9 @@ func _present_dead(state: Dictionary, events: Array, cont: bool, delta: float) -
 				# settled: it is scrap now, and scrap does not twitch
 				_wreck_frozen = true
 				for rb in _wreck.get_children():
-					if rb is RigidBody3D: rb.freeze = true
+					if rb is RigidBody3D:
+						rb.linear_velocity = Vector3.ZERO; rb.angular_velocity = Vector3.ZERO
+						rb.freeze = true
 		return
 	_dead = true; _wreck_age = 0.0; _wreck_still = 0.0; _wreck_frozen = false
 	var dir := Vector3.ZERO; var force := 0.0; var have := false
