@@ -645,9 +645,9 @@ def pauldron(side):
     if side == "l":
         c, r = (0.21, 0, 1.478), (0.104, 0.108, 0.098)
         f = lambda ph: 72 + 21 * math.cos(rad(ph))
-        hard.append(dome(c, r, pole, f, 0.014, ORANGE, nphi=24, nth=6))
+        hard.append(dome(c, r, pole, f, 0.014, (ORANGE if side == "l" else GREY), nphi=24, nth=6))
         hard.append(dome(c, [x + 0.004 for x in r], pole, f, 0.01, GREY, nphi=24, nth=1, th0=lambda ph: f(ph) - 9))
-        hard.append(dome((0.207, 0, 1.452), (0.096, 0.102, 0.104), (0.95, 0, -0.3), lambda ph: 50 + 4 * math.cos(rad(ph)), 0.012, ORANGE, nphi=24, nth=7))
+        hard.append(dome((0.207, 0, 1.452), (0.096, 0.102, 0.104), (0.95, 0, -0.3), lambda ph: 50 + 4 * math.cos(rad(ph)), 0.012, (ORANGE if side == "l" else GREY), nphi=24, nth=7))
         # raised plate for the stencilled unit number
         r2, p2 = [x + 0.005 for x in r], (0.8, -0.1, 0.56)
         hard.append(dome(c, r2, p2, squarish(19, 1.5), 0.007, GREY, nphi=24, nth=2))
@@ -657,7 +657,7 @@ def pauldron(side):
     else:
         c, r = (0.207, 0, 1.476), (0.092, 0.096, 0.088)
         f = lambda ph: 62 + 16 * math.cos(rad(ph))
-        hard.append(dome(c, r, pole, f, 0.013, ORANGE, nphi=24, nth=5))
+        hard.append(dome(c, r, pole, f, 0.013, (ORANGE if side == "l" else GREY), nphi=24, nth=5))
         hard.append(dome(c, [x + 0.004 for x in r], pole, f, 0.01, GREY, nphi=24, nth=1, th0=lambda ph: f(ph) - 8))
         hard.append(dome((0.205, 0, 1.45), (0.086, 0.092, 0.09), (0.95, 0, -0.3), 44, 0.011, GREY, nphi=24, nth=6))
         p, n = dome_pt(c, r, pole, 0, 0)
@@ -673,7 +673,7 @@ def arm_fore_common():
     hard.append(FA.shell(0.947, 1.118, -152, 152, 0.004, 0.008, GREY, nu=16, nv=4, ch=6, prof=lambda u, t: 0.006 * t ** 3))
     for a in (120, -130):
         soft.append(bolt(FA.pt(1.09, a, 0.016), FA.nrm(1.09, a), r=0.005, h=0.003))
-    pl = FA.shell(0.956, 1.128, lambda t: -15 - (58 + 14 * t), lambda t: -15 + (58 + 14 * t), 0.012, 0.011, ORANGE, nu=14, nv=8, ch=7)
+    pl = FA.shell(0.956, 1.128, lambda t: -15 - (58 + 14 * t), lambda t: -15 + (58 + 14 * t), 0.012, 0.011, GREY, nu=14, nv=8, ch=7)
     FA.hline(pl, 0.992, -110, 80, 0.023)
     hard.append(pl)
     hard.append(dome((EL.x, 0.012, EL.z), (0.062, 0.064, 0.068), (0.25, 1, 0), 56, 0.012, GREY, nphi=16, nth=3))
@@ -708,7 +708,7 @@ def hand(fist):
     hard, soft = [], []
     soft.append(hs.sphere(0.037, (WR.x, 0, 0.906), scale=(1, 1.12, 1), segs=12, rings=8, material=RUB))
     soft.append(PALM.mesh(RUB, segs=16, nz=5))
-    hard.append(PALM.shell(0.814, 0.888, -64, 64, 0.003, 0.008, ORANGE, nu=6, nv=3, ch=8))
+    hard.append(PALM.shell(0.814, 0.888, -64, 64, 0.003, 0.008, GREY, nu=6, nv=3, ch=8))
     hard.append(PALM.shell(0.796, 0.816, -72, 72, 0.004, 0.011, GREY, nu=6, nv=1))
     lens, angs = ((0.046, 0.04, 0.03), (5, 95, 185)) if fist else ((0.04, 0.03, 0.025), (8, 30, 55))
     for i, y in enumerate((-0.039, -0.013, 0.013, 0.039)):
@@ -748,7 +748,7 @@ def leg_upper():
     for z0, z1 in ((0.846, 0.876), (0.612, 0.638)):
         hard.append(TH.band(z0, z1, 0.001, 0.006, RUB, nu=16))
     c = -72
-    pl = TH.shell(0.6, 0.878, lambda t: c - (36 + 26 * t), lambda t: c + (36 + 24 * t), 0.007, 0.014, ORANGE, nu=10, nv=7, ch=7,
+    pl = TH.shell(0.6, 0.878, lambda t: c - (36 + 26 * t), lambda t: c + (36 + 24 * t), 0.007, 0.014, GREY, nu=10, nv=7, ch=7,
                   prof=lambda u, t: 0.004 * max(0.0, 1 - abs(u - 0.5) * 4))
     TH.hline(pl, 0.81, c - 70, c + 70, 0.021)
     hard.append(pl)
@@ -785,7 +785,7 @@ def leg_upper():
 def leg_lower():
     hard, soft = [], []
     soft.append(SHN.mesh(CLOTH, segs=18, nz=10))
-    sg = SHN.shell(0.165, 0.458, lambda t: -90 - (62 + 24 * t), lambda t: -90 + (62 + 24 * t), 0.007, 0.014, ORANGE, nu=12, nv=7, ch=8,
+    sg = SHN.shell(0.165, 0.458, lambda t: -90 - (62 + 24 * t), lambda t: -90 + (62 + 24 * t), 0.007, 0.014, GREY, nu=12, nv=7, ch=8,
                    prof=lambda u, t: 0.007 * max(0.0, 1 - abs(u - 0.5) * 5))
     SHN.hline(sg, 0.405, -185, 5, 0.021)
     hard.append(sg)
@@ -826,7 +826,7 @@ def foot():
     groove(sole, (0.17, 0.05, 0.022), (ANK.x, 0.002, 0.004), material=RUB)
     hard.append(sole)
     # steel toe cap with a bare scuff rim, heel counter, instep straps with buckles
-    hard.append(B.shell(0.146, 0.2262, -42, 222, 0.002, 0.009, ORANGE, nu=14, nv=6))
+    hard.append(B.shell(0.146, 0.2262, -42, 222, 0.002, 0.009, GREY, nu=14, nv=6))
     for a0, a1 in ((-46, -8), (188, 226)):
         hard.append(B.shell(-0.06, 0.2262, a0, a1, 0.006, 0.008, RUB, nu=2, nv=10))
     hard.append(B.shell(0.134, 0.152, -10, 190, 0.004, 0.01, BARE, nu=12, nv=1))
@@ -932,12 +932,12 @@ def build_weapon(parent, G):
     hard.append(rc)
     # driver cylinder housing along the top front, as on a pneumatic tool
     hard.append(hs.lathe([(0, 0), (0.024, 0), (0.031, 0.006), (0.031, 0.05), (0.034, 0.052), (0.034, 0.064), (0.031, 0.066), (0.031, 0.118), (0.026, 0.126), (0, 0.126)],
-                         loc=w(0, -0.082, -0.07), rot=(90, 0, 0), segs=16, material=ORANGE))
+                         loc=w(0, -0.082, -0.07), rot=(90, 0, 0), segs=16, material=DARK))
     hard.append(hs.box((0.024, 0.012, 0.006), w(0, -0.18, -0.039), material=CYAN))
     hard.append(rod(w(-0.036, 0.02, -0.092), w(-0.07, 0.02, -0.092), 0.008, BARE))                # charging valve handle
     soft.append(hs.sphere(0.013, w(-0.074, 0.02, -0.092), segs=10, rings=6, material=RUB))
     for sx in (1, -1):
-        hard.append(hs.box((0.006, 0.13, 0.056), w(sx * 0.038, -0.03, -0.122), material=ORANGE if sx < 0 else DARK))
+        hard.append(hs.box((0.006, 0.13, 0.056), w(sx * 0.038, -0.03, -0.122), material=DARK))
         soft.append(hs.bolts([w(sx * 0.041, y, z) for y in (-0.085, 0.025) for z in (-0.1, -0.144)], r=0.005, h=0.003, normal=(sx, 0, 0)))
     hard.append(hs.box((0.03, 0.05, 0.04), w(-0.046, -0.15, -0.12), material=DARK))            # feed port block
     hard.append(hs.cyl(0.019, 0.012, w(0, 0.118, -0.056), segs=14, material=BARE))             # pressure gauge
@@ -954,7 +954,7 @@ def build_weapon(parent, G):
     # air reservoir under the barrel
     R = -0.176
     hard.append(hs.lathe([(0, 0), (0.02, 0.002), (0.031, 0.012), (0.035, 0.03), (0.035, 0.215), (0.031, 0.233), (0.02, 0.243), (0.009, 0.245), (0.009, 0.258), (0, 0.258)],
-                         loc=w(0, -0.172, R), rot=(90, 0, 0), segs=16, material=ORANGE))
+                         loc=w(0, -0.172, R), rot=(90, 0, 0), segs=16, material=DARK))
     for y in (-0.225, -0.375):
         hard.append(hs.cyl(0.0375, 0.014, w(0, y, R), rot=(90, 0, 0), segs=16, material=BARE))
         hard.append(hs.box((0.016, 0.014, 0.06), w(0, y, (ZB + R) / 2 + 0.004), material=DARK))
@@ -969,6 +969,8 @@ def build_weapon(parent, G):
     soft.append(hs.bolts([w(0.048 * math.cos(rad(a)), dy - 0.058, dz + 0.048 * math.sin(rad(a))) for a in range(30, 360, 60)], r=0.006, h=0.004, normal=(0, -1, 0)))
     for a in (0, 60, 120):
         hard.append(hs.box((0.088, 0.005, 0.008), w(0, dy - 0.059, dz), rot=(0, a, 0), material=DARK))
+    hard.append(hs.box((0.04, 0.06, 0.012), w(0, -0.47, ZB + 0.024), material=DARK))
+    hard.append(hs.box((0.034, 0.05, 0.012), w(0, -0.47, ZB + 0.034), material="emit_white"))
     o = mkpart("weapon", hard, soft, G, parent, bevel=0.0025)
     hs.marker("muzzle", w(0, -0.518, ZB), parent=o)
     hs.marker("grip_l", w(0, 0, 0), parent=o)
