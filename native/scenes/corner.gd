@@ -65,9 +65,9 @@ func signboard(n: String, pos: Vector3, yaw: float, light := 1.0) -> Node3D:
 	c = c.lerp(Color.from_hsv(c.h, minf(1.0, c.s * 1.5), 1.0), 0.7)
 	var fwd := Vector3(sin(deg_to_rad(yaw)), 0, cos(deg_to_rad(yaw)))
 	var area: float = float(info["w"]) * float(info["h"])
-	var l := spot(pos + fwd * 0.35, pos + fwd * 6.0 + Vector3(0, -3.5, 0), c, (4.0 + area * 1.6) * light, 20.0, 75.0, false, 1.6)
+	var l := spot(pos + fwd * 0.35, pos + fwd * 6.0 + Vector3(0, -3.5, 0), c, (3.4 + area * 1.3) * light, 10.0, 70.0, false, 1.2)
 	l.spot_attenuation = 1.2
-	omni(pos + fwd * 0.6, c, 1.6 * light, 7.0, false, 0.8)
+	omni(pos + fwd * 0.6, c, 1.4 * light, 4.5, false, 0.6)
 	return s
 
 func _ready() -> void:
@@ -82,8 +82,10 @@ func _ready() -> void:
 	_key_lights()
 	_skyline()
 	_dressing()
+	_debris()
 	_rain()
 	_actors()
+	if Capture.args.has("faction") and actors.has("machine") and actors.has("player"): _faction_test()
 	_camera()
 	apply_shot("establish")
 	if Capture.args.has("noglow"): env.glow_enabled = false
@@ -105,7 +107,7 @@ func _ready() -> void:
 			if c is Node3D and c.has_meta("module"):
 				var mn: String = c.get_meta("module")
 				if c.global_position.y < -0.5: PlanarReflection.set_layers(c, PlanarReflection.BELOW_LAYER)
-				elif mn in ["deck_4x4", "road_4x4", "deck_plate_4", "deck_drain_4", "deck_edge_4"]: PlanarReflection.set_layers(c, PlanarReflection.GROUND_LAYER)
+				elif mn in ["deck_4x4", "road_4x4", "deck_plate_4", "deck_drain_4", "deck_edge_4", "deck_steel_4", "deck_hatch_4", "crane_rail_4"]: PlanarReflection.set_layers(c, PlanarReflection.GROUND_LAYER)
 	print("CORNER modules=", modules_used.size(), " unknown_materials=", Mat.unknown)
 	if Capture.args.has("lint"):
 		var r := SceneLint.check(self)
@@ -122,8 +124,8 @@ func _environment() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.012, 0.016, 0.026)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.16, 0.22, 0.34)
-	env.ambient_light_energy = 0.7
+	env.ambient_light_color = Color(0.1, 0.2, 0.3)
+	env.ambient_light_energy = 0.1
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	if not Capture.args.has("nosky"):
 		# overcast night sky lit from below by the port: gives puddles something to mirror where SSR misses
@@ -134,14 +136,14 @@ func _environment() -> void:
 		gt.gradient = g; gt.width = 64; gt.height = 256
 		gt.fill_from = Vector2(0, 1); gt.fill_to = Vector2(0, 0)
 		var pm := PanoramaSkyMaterial.new()
-		pm.panorama = gt; pm.energy_multiplier = 2.2
+		pm.panorama = gt; pm.energy_multiplier = 0.45
 		var sky := Sky.new()
 		sky.sky_material = pm; sky.radiance_size = Sky.RADIANCE_SIZE_128
 		sky.process_mode = Sky.PROCESS_MODE_QUALITY
 		env.sky = sky
 		env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.25
+	env.tonemap_exposure = 0.92
 	env.tonemap_white = 6.0
 	env.ssao_enabled = true
 	env.ssao_radius = 1.2
@@ -164,23 +166,23 @@ func _environment() -> void:
 	env.set_glow_level(1, 0.3); env.set_glow_level(2, 0.6); env.set_glow_level(3, 0.9); env.set_glow_level(4, 0.8); env.set_glow_level(5, 0.6); env.set_glow_level(6, 0.4)
 	env.volumetric_fog_enabled = true
 	env.volumetric_fog_density = FOG_BASE
-	env.volumetric_fog_albedo = Color(0.82, 0.88, 1.0)
-	env.volumetric_fog_emission = Color(0.02, 0.03, 0.05)
-	env.volumetric_fog_emission_energy = 0.3
+	env.volumetric_fog_albedo = Color(0.6, 0.8, 1.0)
+	env.volumetric_fog_emission = Color(0.012, 0.03, 0.045)
+	env.volumetric_fog_emission_energy = 1.0
 	env.volumetric_fog_anisotropy = 0.55
 	env.volumetric_fog_length = 160.0
 	env.volumetric_fog_detail_spread = 2.0
-	env.volumetric_fog_ambient_inject = 0.12
+	env.volumetric_fog_ambient_inject = 0.0
 	env.volumetric_fog_temporal_reprojection_enabled = true
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.05, 0.075, 0.11)
+	env.fog_light_color = Color(0.004, 0.02, 0.024)
 	env.fog_density = 0.0035
 	env.fog_sky_affect = 1.0
 	env.fog_height = -4.0
 	env.fog_height_density = 0.03
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.17
-	env.adjustment_saturation = 1.12
+	env.adjustment_contrast = 1.24
+	env.adjustment_saturation = 1.32
 	var we := WorldEnvironment.new()
 	we.environment = env
 	var comp := Compositor.new()
@@ -203,7 +205,10 @@ func _deck() -> void:
 		for iz in range(-2, 2):
 			var p := Vector3(ix * 4 + 2, 0, iz * 4 + 2)
 			var m := "deck_4x4"
-			if iz == -1 or iz == 0: m = "road_4x4"
+			if iz == -1 or iz == 0:
+				# the junction is quay deck, not a road: steel plate, drain runs and worn asphalt bays in a fixed patchwork
+				var h := posmod(ix * 5 + iz * 11, 7)
+				m = ["deck_plate_4", "deck_steel_4", "deck_steel_4", "deck_drain_4", "deck_hatch_4", "deck_4x4", "road_4x4"][h]
 			elif (ix * 7 + iz * 3) % 5 == 0: m = "deck_plate_4"
 			elif ix % 3 == 0: m = "deck_drain_4"
 			kit(m, p, 90 if (ix + iz) % 2 == 0 and m != "deck_drain_4" else 0)
@@ -214,6 +219,13 @@ func _deck() -> void:
 		for ix in range(-1, 2):
 			kit("road_4x4" if ix >= 0 else ("deck_plate_4" if iz % 2 == 0 else "deck_4x4"), Vector3(ix * 4 + 2, 0, iz * 4 + 2), 0)
 		kit("kerb_4", Vector3(0.0, 0, iz * 4 + 2), 90)
+	# gantry crane rails let into the deck along the junction
+	for ix in range(-6, 4):
+		for rz in [-3.1, 3.1]:
+			kit("crane_rail_4", Vector3(ix * 4 + 2, 0.0, rz), 0)
+	# gantry crane legs standing on the rails west of the junction
+	for rz in [-3.1, 3.1]:
+		kit("crane_leg", Vector3(-8.6, 0.0, rz), 0)
 	# south and east edges with railings
 	for ix in range(-6, 4):
 		kit("deck_edge_4", Vector3(ix * 4 + 2, 0, 8), 180)
@@ -412,6 +424,47 @@ func _lower_level() -> void:
 	fv.material = fm
 	add_child(fv)
 
+func _debris() -> void:
+	# rule-driven small clutter over the junction: dense along kerbs and around fixed plant, thinner in the open, clear of the actors
+	var keep := [Vector3(-3.4, 0, -1.6), Vector3(2.6, 0, 1.4)]
+	var small := ["cardboard_box_01", "metal_jerrycan", "plastic_jerrycan", "old_tyre", "plastic_crate_01", "metal_toolbox", "small_lpg_tank"]
+	var placed := 0
+	for i in 420:
+		var p := Vector3(rng.randf_range(-22.0, 14.0), 0.0, rng.randf_range(-7.5, 7.5))
+		var edge := minf(absf(absf(p.z) - 4.0), absf(absf(p.z) - 7.6))
+		var want := 0.22 + 0.7 * exp(-edge * 1.4)
+		if rng.randf() > want: continue
+		var clear := true
+		for k in keep:
+			if p.distance_to(k) < 1.5: clear = false
+		if not clear: continue
+		var r := rng.randf()
+		if r < 0.3:
+			var o := kit("litter", p, rng.randf_range(0, 360))
+			o.scale = Vector3.ONE * rng.randf_range(0.45, 0.95)
+		elif r < 0.38:
+			kit("ground_cables", p, rng.randf_range(0, 360)).scale = Vector3.ONE * rng.randf_range(0.5, 1.0)
+		elif edge < 1.2:
+			var n: String = small[rng.randi() % small.size()]
+			var o2 := prop(n, p, rng.randf_range(0, 360))
+			if rng.randf() < 0.35 and n != "old_tyre": o2.rotation.x = PI * 0.5; o2.position.y = 0.12
+		else:
+			kit("litter", p, rng.randf_range(0, 360)).scale = Vector3.ONE * rng.randf_range(0.5, 1.0)
+		placed += 1
+	# fine grit in drifts: swept against kerbs and plant by wind and wheels, thin in the open
+	for c in 34:
+		var cc := Vector3(rng.randf_range(-22.0, 14.0), 0.0, rng.randf_range(-7.5, 7.5))
+		var spread := rng.randf_range(0.6, 1.8)
+		for i in rng.randi_range(5, 12):
+			var gp := cc + Vector3(rng.randfn(0.0, spread), 0.0, rng.randfn(0.0, spread * 0.6))
+			if absf(gp.z) > 7.8 or gp.x < -23.5 or gp.x > 15.5: continue
+			var g := kit("grit", gp, rng.randf_range(0, 360))
+			g.scale = Vector3.ONE * rng.randf_range(0.6, 1.3)
+			placed += 1
+	for i in 70:
+		kit("grit", Vector3(rng.randf_range(-23.0, 15.0), 0.0, rng.randf_range(-7.8, 7.8)), rng.randf_range(0, 360)).scale = Vector3.ONE * rng.randf_range(0.5, 0.9)
+	print("DEBRIS placed=", placed)
+
 func _steam(pos: Vector3, col := Color(0.8, 0.86, 0.95), amount := 48) -> void:
 	var p := GPUParticles3D.new()
 	p.amount = amount
@@ -496,15 +549,15 @@ func _grunge() -> void:
 	for i in 7:
 		place.call("tyre%d" % (i % 3), Vector3(g.randf_range(0.8, 6.5), 0.05, g.randf_range(-30, -9)), g.randf_range(-6, 6), Vector2(2.2, g.randf_range(7, 11)), g.randf_range(0.35, 0.7))
 	place.call("tyre1", Vector3(2.5, 0.05, -5.5), 38.0, Vector2(2.2, 9.0), 0.6)
-	for i in 34:
+	for i in 96:
 		var pz := g.randf_range(-7.5, 7.5)
-		place.call("stain%d" % (i % 4), Vector3(g.randf_range(-23, 15), 0.05, pz), g.randf_range(0, 360), Vector2.ONE * g.randf_range(0.9, 3.2), g.randf_range(0.45, 0.85))
+		place.call("stain%d" % (i % 4), Vector3(g.randf_range(-23, 15), 0.05, pz), g.randf_range(0, 360), Vector2.ONE * g.randf_range(0.5, 2.6), g.randf_range(0.5, 0.9))
 	for i in 12:
 		place.call("stain%d" % (i % 4), Vector3(g.randf_range(-3.5, 7.5), 0.05, g.randf_range(-31, -8)), g.randf_range(0, 360), Vector2.ONE * g.randf_range(0.9, 2.8), g.randf_range(0.45, 0.85))
-	for i in 9:
+	for i in 20:
 		place.call("patch%d" % (i % 3), Vector3(g.randf_range(-22, 14), 0.05, g.randf_range(-7, 7)), [0.0, 90.0][i % 2] + g.randf_range(-2, 2), Vector2(g.randf_range(2.0, 4.5), g.randf_range(1.6, 3.4)), g.randf_range(0.3, 0.5))
-	for i in 14:
-		place.call("scuff%d" % (i % 3), Vector3(g.randf_range(-22, 14), 0.05, g.randf_range(-7.5, 7.5)), g.randf_range(0, 360), Vector2.ONE * g.randf_range(1.5, 3.5), g.randf_range(0.15, 0.3))
+	for i in 70:
+		place.call("scuff%d" % (i % 3), Vector3(g.randf_range(-22, 14), 0.05, g.randf_range(-7.5, 7.5)), g.randf_range(0, 360), Vector2.ONE * g.randf_range(0.8, 2.6), g.randf_range(0.3, 0.6))
 
 func _dressing() -> void:
 	_grunge()
@@ -594,11 +647,19 @@ func _overhead() -> void:
 func _key_lights() -> void:
 	# yard floodlight towers behind the blocks: back light that rakes the wet deck and cuts shafts through the rain
 	kit("flood_tower", Vector3(-30.0, 0, -22.0), 50)
-	var k := spot(Vector3(-29.5, 22.0, -21.5), Vector3(-2.0, 0, -1.0), Color(0.72, 0.85, 1.0), 60.0, 80.0, 24.0, true, 0.9)
+	var k := spot(Vector3(-29.5, 22.0, -21.5), Vector3(-2.0, 0, -1.0), Color(0.3, 0.9, 0.85), 16.0, 80.0, 24.0, true, 0.5)
 	k.shadow_blur = 2.0
 	k.spot_angle_attenuation = 2.2
 	kit("flood_tower", Vector3(22.0, 0, -36.0), -30)
 	spot(Vector3(21.7, 22.0, -35.6), Vector3(3.0, 0, -12.0), Color(1.0, 0.82, 0.62), 45.0, 70.0, 22.0, true, 0.9)
+	# work floods on the gantry: hard light across the junction so structure throws graphic shadows on the deck
+	var f1 := spot(Vector3(4.5, 8.6, -8.6), Vector3(-2.0, 0, 0.5), Color(1.0, 0.6, 0.22), 30.0, 22.0, 30.0, true, 0.12)
+	f1.shadow_blur = 0.4; f1.spot_angle_attenuation = 1.2
+	var f2 := spot(Vector3(-1.5, 8.6, -8.6), Vector3(3.5, 0, 3.0), Color(0.15, 0.85, 0.75), 9.0, 22.0, 34.0, true, 0.1)
+	f2.shadow_blur = 0.4; f2.spot_angle_attenuation = 1.2
+	# low cool back light from the far side: rakes the wet deck toward the play camera so water reads as broad pale sheen
+	var bk := spot(Vector3(-16.0, 7.0, -30.0), Vector3(0.0, 0.0, 0.0), Color(0.62, 0.78, 1.0), 26.0, 60.0, 30.0, true, 0.6)
+	bk.shadow_blur = 1.0; bk.spot_angle_attenuation = 0.8; bk.spot_attenuation = 0.6
 	var rp := ReflectionProbe.new()
 	rp.size = Vector3(46, 24, 30)
 	rp.position = Vector3(-4, 6, -2)
@@ -626,7 +687,7 @@ func _skyline() -> void:
 
 func _rain() -> void:
 	var p := GPUParticles3D.new()
-	p.amount = 42000
+	p.amount = 9000
 	p.lifetime = 1.1
 	p.preprocess = 2.0
 	p.visibility_aabb = AABB(Vector3(-40, -15, -40), Vector3(80, 45, 80))
@@ -646,7 +707,7 @@ func _rain() -> void:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(0.8, 0.88, 1.0, 0.15)
+	m.albedo_color = Color(0.8, 0.88, 1.0, 0.1)
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.billboard_keep_scale = true
 	m.vertex_color_use_as_albedo = false
@@ -659,6 +720,7 @@ func _rain() -> void:
 	p.fixed_fps = 60
 	add_child(p)
 	actors["rain"] = p
+	if Capture.args.has("norain"): p.visible = false
 	# splashes: short-lived specks kicked up off the deck
 	var sp := GPUParticles3D.new()
 	sp.amount = 1600
@@ -686,7 +748,7 @@ func _rain() -> void:
 	sp.draw_pass_1 = sq
 	sp.position = Vector3(-4, 0.04, -1)
 	sp.fixed_fps = 60
-	add_child(sp)
+	if Capture.args.has("splash"): add_child(sp)  # specks read as hanging squares; off until they are rings on the ground
 
 func _actors() -> void:
 	if ResourceLoader.exists(GEN % "char_lasher"):
@@ -701,6 +763,28 @@ func _actors() -> void:
 		spot(Vector3(5.5, 6.5, 5.0), Vector3(2.6, 1.0, 1.4), Color(1.0, 0.88, 0.72), 12.0, 13.0, 24.0, true, 0.25).spot_angle_attenuation = 2.0
 		spot(Vector3(0.5, 5.5, -3.0), Vector3(2.6, 1.2, 1.4), Color(0.35, 0.8, 1.0), 18.0, 12.0, 22.0, false, 0.3).spot_angle_attenuation = 2.0
 
+func _retint(root: Node, from_lo: float, from_hi: float, to: Color) -> void:
+	# colour test only: gives one body its own copies of the paints whose hue lies in a range, in a new colour
+	if root is MeshInstance3D:
+		for i in root.get_surface_override_material_count():
+			var m: Material = root.get_surface_override_material(i)
+			if m == null: m = root.mesh.surface_get_material(i)
+			if m is ShaderMaterial:
+				var t = m.get_shader_parameter("tint")
+				if t is Color and t.s > 0.45 and t.h >= from_lo and t.h <= from_hi:
+					var d: ShaderMaterial = m.duplicate()
+					d.set_shader_parameter("tint", to)
+					root.set_surface_override_material(i, d)
+	for c in root.get_children(): _retint(c, from_lo, from_hi, to)
+
+func _faction_test() -> void:
+	var f: String = Capture.args.get("faction", "")
+	if f == "b":      # machines take the orange, player goes pale with warm accents left alone
+		_retint(actors["machine"], 0.1, 0.2, Color(0.85, 0.3, 0.06))
+		_retint(actors["player"], 0.0, 0.1, Color(0.72, 0.74, 0.7))
+	elif f == "c":    # player in yellow-green, machines stay utility yellow
+		_retint(actors["player"], 0.0, 0.1, Color(0.62, 0.78, 0.12))
+
 func _camera() -> void:
 	cam = Camera3D.new()
 	add_child(cam)
@@ -714,7 +798,7 @@ func _camera() -> void:
 const FOG_BASE := 0.0055
 const SHOTS := {
 	"establish": {"target": Vector3(-5.0, 1.5, -3.5), "yaw": 32.0, "pitch": 42.0, "dist": 42.0, "fov": 27.0},
-	"duel": {"target": Vector3(-0.6, 1.0, -0.4), "yaw": 24.0, "pitch": 34.0, "dist": 17.0, "fov": 24.0},
+	"duel": {"target": Vector3(-0.6, 0.8, -0.2), "yaw": 24.0, "pitch": 36.0, "dist": 21.0, "fov": 24.0, "fog": 1.3},
 	"shops": {"target": Vector3(-12.6, 2.6, -7.6), "yaw": 38.0, "pitch": 11.0, "dist": 17.0, "fov": 36.0, "fog": 0.7},
 	"edge": {"target": Vector3(3.0, -1.2, 6.5), "yaw": -34.0, "pitch": 33.0, "dist": 30.0, "fov": 30.0},
 	"street": {"target": Vector3(2.0, 3.0, -16.0), "yaw": 8.0, "pitch": 18.0, "dist": 30.0, "fov": 32.0, "fog": 0.7},
