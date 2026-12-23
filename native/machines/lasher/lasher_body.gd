@@ -21,7 +21,7 @@ func _ready() -> void:
 		"stagger": arm_deg(5, -25, 10, -25), "limp": arm_deg(0, -40, 20, -40), "gone": arm_deg(0, -25, 0, 0)}
 	KR = {"rest": arm_deg(0, 0, 0, 0), "work": arm_deg(-3, -30, 12.4, 27.7), "carry": arm_deg(-4, 45, -40, 25),
 		"guard": arm_deg(-0.8, 3.3, 7.4, 45.3),
-		"slam_up": arm_deg(-25, 40, -10, 20), "slam_dn": arm_deg(-15, -30, 25, 20),
+		"slam_up": arm_deg(-25, 40, -10, 20), "slam_dn": arm_deg(-20, 2, 8, 22),
 		"stagger": arm_deg(-5, -20, 5, -30), "limp": arm_deg(0, -35, 20, -40), "gone": arm_deg(0, -25, 0, 0)}
 
 func _work(time: float, seed_i: int) -> Vector2:

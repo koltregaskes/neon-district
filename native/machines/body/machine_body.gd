@@ -24,7 +24,7 @@ var cfg := {
 	"stance_scale": 1.0,        # widens or narrows the rest footprint
 	"stroke": 0.62,             # the stance stroke the legs are comfortable with (metres)
 	"v_ref": 2.4,               # speed at which the cadence tops out
-	"t_min": 0.72, "t_max": 1.25, "t_floor": 0.5,
+	"t_min": 0.72, "t_max": 1.25, "t_floor": 0.66,
 	"stroke_max": 0.9, "stroke_turn": 0.56,
 	"duty_walk": 0.72, "duty_trot": 0.50,
 	"trot_speed": 1.7,          # speed at which the walk has fully become a trot
@@ -589,7 +589,7 @@ func _gait(delta: float, cont: bool, v_loc: Vector3, act: Dictionary) -> void:
 						# ...but never longer than its turn in the cycle, and a late foot makes up a little time, so that
 						# lateness dies away instead of being handed from pair to pair
 						var sched: float = swing_frac * T
-						var d_min: float = maxf(0.28, minf(sqrt(5.77 * d_est / 72.0), sched * 0.88))
+						var d_min: float = maxf(0.31, minf(sqrt(5.77 * d_est / 72.0), sched * 0.94))
 						L.sw_dur = maxf(d_min, (swing_frac - phi) * T) if window else maxf(d_min, minf(sched * 0.8, 0.4))
 						L.sw_from = L.plant; L.sw_from_yaw = L.plant_yaw
 						L.sw_to = L.plant; L.sw_to_yaw = L.plant_yaw
