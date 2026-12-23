@@ -493,7 +493,8 @@ func _gait(delta: float, cont: bool, v_loc: Vector3, act: Dictionary) -> void:
 		if L.use == 0:
 			L.contact = false; L.swing = false; L.gone = true; L.act = false; L.use_prev = 0
 			continue
-		if L.use == 1:
+		if L.use == 1 and not (cont and L.swing and L.use_prev == 2):
+			# (a leg hit in mid-step finishes that step before it goes slack)
 			# limp: the foot drags behind its home, never bears weight
 			var want_d: Vector3 = root * (home - Vector3(v_loc.x, 0, v_loc.z).limit_length(1.0) * 0.28)
 			if not cont:
@@ -769,7 +770,8 @@ func _solve_leg(L: Chain, Binv: Transform3D) -> void:
 	if L.clamped and L.use == 2:
 		n_clamped += 1; clamp_at = "%s why=%d swing=%s act=%s rpos=%s to=%s t=%.2f dur=%.2f" % [L.id, L.why, L.swing, L.act, L.rpos, _root_inv * L.sw_to, L.sw_t, L.sw_dur]
 	var exact := L.use == 2
-	th = _inert(c, L.th, THR_ANG, exact); d1 = _inert(c + 1, L.d1, THR_ANG, exact); rel = _inert(c + 2, L.rel, THR_ANG, exact)
+	var thr := THR_ANG
+	th = _inert(c, L.th, thr, exact); d1 = _inert(c + 1, L.d1, thr, exact); rel = _inert(c + 2, L.rel, thr, exact)
 	if not exact:
 		th = clampf(th, L.lim_h.x, L.lim_h.y); d1 = clampf(d1, L.lim_u.x, L.lim_u.y); rel = clampf(rel, L.lim_l.x, L.lim_l.y)
 	_check_limits(L, th, d1, rel)
