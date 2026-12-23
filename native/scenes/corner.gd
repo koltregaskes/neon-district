@@ -82,6 +82,7 @@ func _ready() -> void:
 	_key_lights()
 	_skyline()
 	_dressing()
+	_debris()
 	_rain()
 	_actors()
 	_camera()
@@ -141,7 +142,7 @@ func _environment() -> void:
 		env.sky = sky
 		env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.05
+	env.tonemap_exposure = 0.92
 	env.tonemap_white = 6.0
 	env.ssao_enabled = true
 	env.ssao_radius = 1.2
@@ -203,7 +204,10 @@ func _deck() -> void:
 		for iz in range(-2, 2):
 			var p := Vector3(ix * 4 + 2, 0, iz * 4 + 2)
 			var m := "deck_4x4"
-			if iz == -1 or iz == 0: m = "road_4x4"
+			if iz == -1 or iz == 0:
+				# the junction is quay deck, not a road: steel plate, drain runs and worn asphalt bays in a fixed patchwork
+				var h := posmod(ix * 5 + iz * 11, 7)
+				m = "deck_plate_4" if h < 3 else ("deck_drain_4" if h == 3 else ("deck_4x4" if h == 4 else "road_4x4"))
 			elif (ix * 7 + iz * 3) % 5 == 0: m = "deck_plate_4"
 			elif ix % 3 == 0: m = "deck_drain_4"
 			kit(m, p, 90 if (ix + iz) % 2 == 0 and m != "deck_drain_4" else 0)
@@ -412,6 +416,35 @@ func _lower_level() -> void:
 	fv.material = fm
 	add_child(fv)
 
+func _debris() -> void:
+	# rule-driven small clutter over the junction: dense along kerbs and around fixed plant, thinner in the open, clear of the actors
+	var keep := [Vector3(-3.4, 0, -1.6), Vector3(2.6, 0, 1.4)]
+	var small := ["cardboard_box_01", "metal_jerrycan", "plastic_jerrycan", "old_tyre", "plastic_crate_01", "metal_toolbox", "small_lpg_tank"]
+	var placed := 0
+	for i in 420:
+		var p := Vector3(rng.randf_range(-22.0, 14.0), 0.0, rng.randf_range(-7.5, 7.5))
+		var edge := minf(absf(absf(p.z) - 4.0), absf(absf(p.z) - 7.6))
+		var want := 0.22 + 0.7 * exp(-edge * 1.4)
+		if rng.randf() > want: continue
+		var clear := true
+		for k in keep:
+			if p.distance_to(k) < 1.5: clear = false
+		if not clear: continue
+		var r := rng.randf()
+		if r < 0.62:
+			var o := kit("litter", p, rng.randf_range(0, 360))
+			o.scale = Vector3.ONE * rng.randf_range(0.45, 0.95)
+		elif r < 0.8:
+			kit("ground_cables", p, rng.randf_range(0, 360)).scale = Vector3.ONE * rng.randf_range(0.5, 1.0)
+		elif edge < 1.2:
+			var n: String = small[rng.randi() % small.size()]
+			var o2 := prop(n, p, rng.randf_range(0, 360))
+			if rng.randf() < 0.35 and n != "old_tyre": o2.rotation.x = PI * 0.5; o2.position.y = 0.12
+		else:
+			kit("litter", p, rng.randf_range(0, 360)).scale = Vector3.ONE * rng.randf_range(0.5, 1.0)
+		placed += 1
+	print("DEBRIS placed=", placed)
+
 func _steam(pos: Vector3, col := Color(0.8, 0.86, 0.95), amount := 48) -> void:
 	var p := GPUParticles3D.new()
 	p.amount = amount
@@ -600,9 +633,9 @@ func _key_lights() -> void:
 	kit("flood_tower", Vector3(22.0, 0, -36.0), -30)
 	spot(Vector3(21.7, 22.0, -35.6), Vector3(3.0, 0, -12.0), Color(1.0, 0.82, 0.62), 45.0, 70.0, 22.0, true, 0.9)
 	# work floods on the gantry: hard light across the junction so structure throws graphic shadows on the deck
-	var f1 := spot(Vector3(4.5, 8.6, -8.6), Vector3(-2.0, 0, 0.5), Color(0.8, 0.9, 1.0), 34.0, 26.0, 36.0, true, 0.5)
+	var f1 := spot(Vector3(4.5, 8.6, -8.6), Vector3(-2.0, 0, 0.5), Color(0.8, 0.9, 1.0), 34.0, 26.0, 36.0, true, 0.12)
 	f1.shadow_blur = 0.4; f1.spot_angle_attenuation = 1.2
-	var f2 := spot(Vector3(-1.5, 8.6, -8.6), Vector3(3.5, 0, 3.0), Color(1.0, 0.78, 0.5), 22.0, 24.0, 32.0, true, 0.4)
+	var f2 := spot(Vector3(-1.5, 8.6, -8.6), Vector3(3.5, 0, 3.0), Color(1.0, 0.78, 0.5), 22.0, 24.0, 32.0, true, 0.1)
 	f2.shadow_blur = 0.4; f2.spot_angle_attenuation = 1.2
 	var rp := ReflectionProbe.new()
 	rp.size = Vector3(46, 24, 30)
@@ -720,7 +753,7 @@ func _camera() -> void:
 const FOG_BASE := 0.0055
 const SHOTS := {
 	"establish": {"target": Vector3(-5.0, 1.5, -3.5), "yaw": 32.0, "pitch": 42.0, "dist": 42.0, "fov": 27.0},
-	"duel": {"target": Vector3(-0.6, 0.8, -0.2), "yaw": 24.0, "pitch": 36.0, "dist": 13.5, "fov": 24.0},
+	"duel": {"target": Vector3(-0.6, 0.8, -0.2), "yaw": 24.0, "pitch": 36.0, "dist": 13.5, "fov": 24.0, "fog": 0.45},
 	"shops": {"target": Vector3(-12.6, 2.6, -7.6), "yaw": 38.0, "pitch": 11.0, "dist": 17.0, "fov": 36.0, "fog": 0.7},
 	"edge": {"target": Vector3(3.0, -1.2, 6.5), "yaw": -34.0, "pitch": 33.0, "dist": 30.0, "fov": 30.0},
 	"street": {"target": Vector3(2.0, 3.0, -16.0), "yaw": 8.0, "pitch": 18.0, "dist": 30.0, "fov": 32.0, "fog": 0.7},
