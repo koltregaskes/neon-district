@@ -1,0 +1,458 @@
+{
+ "_doc": "Master material library. tex = Poly Haven texture ID; tile = repeats per metre; tint multiplies the scan's normalised luminance.",
+ "materials": {
+  "steel_painted": {
+   "tex": "green_metal_rust",
+   "tile": 0.625,
+   "tint": "#b8a23a",
+   "tint_amount": 1.0,
+   "metallic_set": 0.0,
+   "rough_mul": 0.9,
+   "avg_luma": 0.0628
+  },
+  "paint_yellow": {
+   "tex": "green_metal_rust",
+   "tile": 0.625,
+   "tint": "#b98a14",
+   "tint_amount": 0.74,
+   "metallic_set": 0.0,
+   "rough_mul": 0.9,
+   "avg_luma": 0.0628,
+   "grime": 0.85,
+   "wear": 0.6
+  },
+  "paint_orange": {
+   "tex": "green_metal_rust",
+   "tile": 0.625,
+   "tint": "#c8541a",
+   "tint_amount": 0.74,
+   "metallic_set": 0.0,
+   "rough_mul": 0.9,
+   "avg_luma": 0.0628,
+   "grime": 0.85,
+   "wear": 0.6
+  },
+  "paint_red": {
+   "tex": "green_metal_rust",
+   "tile": 0.625,
+   "tint": "#a3221c",
+   "tint_amount": 0.74,
+   "metallic_set": 0.0,
+   "rough_mul": 0.9,
+   "avg_luma": 0.0628,
+   "grime": 0.85,
+   "wear": 0.6
+  },
+  "paint_teal": {
+   "tex": "green_metal_rust",
+   "tile": 0.625,
+   "tint": "#1f6f78",
+   "tint_amount": 0.74,
+   "metallic_set": 0.0,
+   "rough_mul": 0.9,
+   "avg_luma": 0.0628,
+   "grime": 0.85,
+   "wear": 0.6
+  },
+  "paint_blue": {
+   "tex": "green_metal_rust",
+   "tile": 0.625,
+   "tint": "#1d3f7a",
+   "tint_amount": 0.74,
+   "metallic_set": 0.0,
+   "rough_mul": 0.9,
+   "avg_luma": 0.0628,
+   "grime": 0.85,
+   "wear": 0.6
+  },
+  "paint_white": {
+   "tex": "green_metal_rust",
+   "tile": 0.625,
+   "tint": "#c9cbc6",
+   "tint_amount": 0.74,
+   "metallic_set": 0.0,
+   "rough_mul": 0.9,
+   "avg_luma": 0.0628,
+   "grime": 0.85,
+   "wear": 0.6
+  },
+  "paint_grey": {
+   "tex": "green_metal_rust",
+   "tile": 0.625,
+   "tint": "#5b6066",
+   "tint_amount": 0.74,
+   "metallic_set": 0.0,
+   "rough_mul": 0.9,
+   "avg_luma": 0.0628,
+   "grime": 0.85,
+   "wear": 0.6
+  },
+  "paint_black": {
+   "tex": "green_metal_rust",
+   "tile": 0.625,
+   "tint": "#16181b",
+   "tint_amount": 0.74,
+   "metallic_set": 0.0,
+   "rough_mul": 0.9,
+   "wear": 0.6,
+   "avg_luma": 0.0628,
+   "grime": 0.85
+  },
+  "paint_olive": {
+   "tex": "green_metal_rust",
+   "tile": 0.625,
+   "tint": "#4d5a34",
+   "tint_amount": 0.74,
+   "metallic_set": 0.0,
+   "rough_mul": 0.9,
+   "avg_luma": 0.0628,
+   "grime": 0.85,
+   "wear": 0.6
+  },
+  "steel_dark": {
+   "tex": "metal_plate_02",
+   "tile": 0.5,
+   "tint": "#2a2c30",
+   "tint_amount": 0.85,
+   "metallic_set": 0.9,
+   "rough_mul": 0.8,
+   "wear": 0.35,
+   "avg_luma": 0.0669
+  },
+  "steel_bare": {
+   "tex": "metal_plate_02",
+   "tile": 0.5,
+   "tint": "#8d9197",
+   "tint_amount": 0.9,
+   "metallic_set": 1.0,
+   "rough_mul": 0.55,
+   "wear": 0.2,
+   "grime": 0.4,
+   "avg_luma": 0.0669
+  },
+  "steel_rusty": {
+   "tex": "rusty_metal_04",
+   "tile": 0.5,
+   "metallic_set": 0.3,
+   "wear": 0.1,
+   "avg_luma": 0.0591
+  },
+  "rust": {
+   "tex": "rust_coarse_01",
+   "tile": 0.6667,
+   "wear": 0.0,
+   "avg_luma": 0.0537
+  },
+  "chrome": {
+   "tex": "metal_plate_02",
+   "tile": 0.5,
+   "tint": "#d8dadc",
+   "tint_amount": 1.0,
+   "metallic_set": 1.0,
+   "rough_mul": 0.18,
+   "wear": 0.0,
+   "grime": 0.25,
+   "avg_luma": 0.0669
+  },
+  "rubber_black": {
+   "tex": "rubber_tiles",
+   "tile": 1.6667,
+   "tint": "#0c0c0d",
+   "tint_amount": 1.0,
+   "rough_mul": 1.0,
+   "rough_add": 0.25,
+   "wear": 0.0,
+   "grime": 0.5,
+   "normal_strength": 0.3,
+   "avg_luma": 0.0111
+  },
+  "plastic_dark": {
+   "tex": "rubber_tiles",
+   "tile": 1.25,
+   "tint": "#1b1d21",
+   "tint_amount": 1.0,
+   "rough_mul": 0.7,
+   "wear": 0.0,
+   "normal_strength": 0.2,
+   "avg_luma": 0.0111
+  },
+  "armour_cloth": {
+   "tex": "rubber_tiles",
+   "tile": 4.0,
+   "tint": "#23262b",
+   "tint_amount": 1.0,
+   "rough_add": 0.3,
+   "wear": 0.0,
+   "normal_strength": 0.6,
+   "avg_luma": 0.0111
+  },
+  "glass_dark": {
+   "tex": "rubber_tiles",
+   "tile": 0.5,
+   "tint": "#05070a",
+   "tint_amount": 1.0,
+   "rough_mul": 0.0,
+   "rough_add": 0.04,
+   "wear": 0.0,
+   "grime": 0.2,
+   "normal_strength": 0.0,
+   "metallic_set": 0.6,
+   "avg_luma": 0.0111
+  },
+  "chequer_plate": {
+   "tex": "metal_plate",
+   "tile": 0.8333,
+   "tint": "#4a4d52",
+   "tint_amount": 0.9,
+   "metallic_set": 0.85,
+   "rough_mul": 0.75,
+   "wear": 0.5,
+   "world_space": true,
+   "avg_luma": 0.0296
+  },
+  "grate": {
+   "tex": "metal_grate_rusty",
+   "tile": 1.0,
+   "tint": "#3a3d42",
+   "tint_amount": 0.8,
+   "metallic_set": 0.7,
+   "world_space": true,
+   "wear": 0.3,
+   "avg_luma": 0.1111
+  },
+  "corrugated": {
+   "tex": "corrugated_iron_02",
+   "tile": 0.5,
+   "metallic_set": 0.5,
+   "world_space": true,
+   "wear": 0.2,
+   "avg_luma": 0.0952
+  },
+  "corrugated_light": {
+   "tex": "corrugated_iron",
+   "tile": 0.5,
+   "metallic_set": 0.5,
+   "world_space": true,
+   "wear": 0.2,
+   "avg_luma": 0.4452
+  },
+  "shutter": {
+   "tex": "painted_metal_shutter",
+   "tile": 0.5,
+   "metallic_set": 0.3,
+   "world_space": true,
+   "wear": 0.3,
+   "avg_luma": 0.2293
+  },
+  "container_green": {
+   "tex": "container_side",
+   "tile": 0.4167,
+   "tint": "#2f5f46",
+   "tint_amount": 1.0,
+   "wear": 0.3,
+   "rough_mul": 0.9,
+   "avg_luma": 0.2095
+  },
+  "container_red": {
+   "tex": "container_side",
+   "tile": 0.4167,
+   "tint": "#8a2a1e",
+   "tint_amount": 1.0,
+   "wear": 0.3,
+   "rough_mul": 0.9,
+   "avg_luma": 0.2095
+  },
+  "container_blue": {
+   "tex": "container_side",
+   "tile": 0.4167,
+   "tint": "#1c3f6e",
+   "tint_amount": 1.0,
+   "wear": 0.3,
+   "rough_mul": 0.9,
+   "avg_luma": 0.2095
+  },
+  "container_orange": {
+   "tex": "container_side",
+   "tile": 0.4167,
+   "tint": "#b5551c",
+   "tint_amount": 1.0,
+   "wear": 0.3,
+   "rough_mul": 0.9,
+   "avg_luma": 0.2095
+  },
+  "container_white": {
+   "tex": "container_side",
+   "tile": 0.4167,
+   "tint": "#b9bdb8",
+   "tint_amount": 1.0,
+   "wear": 0.3,
+   "rough_mul": 0.9,
+   "avg_luma": 0.2095
+  },
+  "container_teal": {
+   "tex": "container_side",
+   "tile": 0.4167,
+   "tint": "#1e6a6e",
+   "tint_amount": 1.0,
+   "wear": 0.3,
+   "rough_mul": 0.9,
+   "avg_luma": 0.2095
+  },
+  "container_rust": {
+   "tex": "rusty_painted_metal",
+   "tile": 0.4167,
+   "wear": 0.2,
+   "avg_luma": 0.0628
+  },
+  "concrete": {
+   "tex": "concrete_wall_008",
+   "tile": 0.3333,
+   "world_space": true,
+   "wear": 0.0,
+   "tint": "#6d6c66",
+   "tint_amount": 0.6,
+   "avg_luma": 0.2414
+  },
+  "concrete_dark": {
+   "tex": "hangar_concrete_floor",
+   "tile": 0.3333,
+   "world_space": true,
+   "wear": 0.0,
+   "avg_luma": 0.026
+  },
+  "concrete_dirty": {
+   "tex": "dirty_concrete",
+   "tile": 0.3333,
+   "world_space": true,
+   "wear": 0.0,
+   "tint": "#5a5954",
+   "tint_amount": 0.5,
+   "avg_luma": 0.2323
+  },
+  "concrete_panels": {
+   "tex": "concrete_tile_facade",
+   "tile": 0.3333,
+   "world_space": true,
+   "wear": 0.0,
+   "avg_luma": 0.0354
+  },
+  "deck": {
+   "tex": "concrete_floor_worn_001",
+   "tile": 0.3333,
+   "world_space": true,
+   "wear": 0.0,
+   "puddles": 0.62,
+   "grime": 0.8,
+   "tint": "#3c3d3f",
+   "tint_amount": 0.7,
+   "avg_luma": 0.0922
+  },
+  "asphalt": {
+   "tex": "asphalt_02",
+   "tile": 0.3333,
+   "world_space": true,
+   "wear": 0.0,
+   "puddles": 0.62,
+   "grime": 0.4,
+   "tint": "#2b2c2e",
+   "tint_amount": 0.6,
+   "avg_luma": 0.1001
+  },
+  "asphalt_worn": {
+   "tex": "worn_asphalt",
+   "tile": 0.4,
+   "world_space": true,
+   "wear": 0.0,
+   "puddles": 0.7,
+   "avg_luma": 0.04
+  },
+  "tactile": {
+   "tex": "anti_slip_concrete",
+   "tile": 1.0,
+   "world_space": true,
+   "wear": 0.0,
+   "puddles": 0.3,
+   "tint": "#a8861c",
+   "tint_amount": 0.8,
+   "avg_luma": 0.1313
+  },
+  "emit_cyan": {
+   "tex": "green_metal_rust",
+   "tile": 0.625,
+   "tint": "#0a2a30",
+   "tint_amount": 1.0,
+   "metallic_set": 0.0,
+   "rough_mul": 0.9,
+   "emission": "#19e6ff",
+   "emission_energy": 6.0,
+   "wear": 0.0,
+   "grime": 0.0,
+   "avg_luma": 0.0628
+  },
+  "emit_amber": {
+   "tex": "green_metal_rust",
+   "tile": 0.625,
+   "tint": "#30200a",
+   "tint_amount": 1.0,
+   "metallic_set": 0.0,
+   "rough_mul": 0.9,
+   "emission": "#ffae26",
+   "emission_energy": 6.0,
+   "wear": 0.0,
+   "grime": 0.0,
+   "avg_luma": 0.0628
+  },
+  "emit_red": {
+   "tex": "green_metal_rust",
+   "tile": 0.625,
+   "tint": "#300a0a",
+   "tint_amount": 1.0,
+   "metallic_set": 0.0,
+   "rough_mul": 0.9,
+   "emission": "#ff2a1a",
+   "emission_energy": 7.0,
+   "wear": 0.0,
+   "grime": 0.0,
+   "avg_luma": 0.0628
+  },
+  "emit_white": {
+   "tex": "green_metal_rust",
+   "tile": 0.625,
+   "tint": "#303030",
+   "tint_amount": 1.0,
+   "metallic_set": 0.0,
+   "rough_mul": 0.9,
+   "emission": "#fff1d6",
+   "emission_energy": 5.0,
+   "wear": 0.0,
+   "grime": 0.0,
+   "avg_luma": 0.0628
+  },
+  "emit_magenta": {
+   "tex": "green_metal_rust",
+   "tile": 0.625,
+   "tint": "#300a20",
+   "tint_amount": 1.0,
+   "metallic_set": 0.0,
+   "rough_mul": 0.9,
+   "emission": "#ff2a9a",
+   "emission_energy": 6.0,
+   "wear": 0.0,
+   "grime": 0.0,
+   "avg_luma": 0.0628
+  },
+  "emit_green": {
+   "tex": "green_metal_rust",
+   "tile": 0.625,
+   "tint": "#0a300f",
+   "tint_amount": 1.0,
+   "metallic_set": 0.0,
+   "rough_mul": 0.9,
+   "emission": "#3dff6a",
+   "emission_energy": 5.0,
+   "wear": 0.0,
+   "grime": 0.0,
+   "avg_luma": 0.0628
+  }
+ }
+}
