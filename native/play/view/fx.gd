@@ -60,7 +60,7 @@ func setup(s: PlaySim) -> void:
 	rng.seed_with(77)
 	flash_ticks = s.data.ti("feel.telegraph.flash_ticks")
 	tele_shader = load("res://play/view/telegraph.gdshader")
-	tracer_mm = _mm(PlaySim.MAX_PROJ, Vector3(1, 1, 1), 6.0)
+	tracer_mm = _mm(PlaySim.MAX_PROJ, Vector3(1, 1, 1), 2.5)
 	spark_mm = _mm(N_SPARK, Vector3(0.035, 0.035, 1.0), 5.0)
 	casing_mm = _mm(N_CASING, Vector3(0.05, 0.05, 0.13), 0.0, Color(0.85, 0.62, 0.2))
 	sp_pos.resize(N_SPARK); sp_vel.resize(N_SPARK); sp_life.resize(N_SPARK); sp_max.resize(N_SPARK); sp_col.resize(N_SPARK)
@@ -191,7 +191,7 @@ func on_event(type: int, actor: int, part: int, pos: Vector3, dir: Vector3, f: f
 	match type:
 		PD.EV_FIRE:
 			var col := weapon_col[(i >> 1) % 3]
-			flash(pos + dir * 0.25, 0.35 + f * 0.25, 0.05, col)
+			flash(pos + dir * 0.25, 0.16 + f * 0.1, 0.034, col)
 			light(pos + dir * 0.3 + Vector3(0, 0.3, 0), col, 2.0 + f * 2.0, 0.05, 3.5 + f)
 			sparks(pos + dir * 0.2, dir, 2 + int(f * 2.0), 9.0, col, 0.35)
 			if (i >> 1) != 2:
