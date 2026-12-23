@@ -11,7 +11,7 @@ Date: 23 December 2026. Scene: `native/scenes/corner.tscn`. Renderer: Godot 4.8 
 | `gate2_shops_1440p.jpg` | shop fronts from low | same |
 | `gate2_edge_1440p.jpg` | deck edge and lower level | same |
 | `gate2_street_1440p.jpg` | branch street under the gantry | same |
-| `gate2_corner_1440p60_partial.mp4` | first part of the ten-second fly-through (render still running when saved), 60 fps | `native/tools/capture.sh clip 2560x1440 600` |
+| `gate2_corner_1440p60.mp4` | ten-second fly-through, 600 frames at 60 fps, of the scene as it stood at the gate (before the darker rework) | `native/tools/capture.sh clip 2560x1440 600` |
 | `wip01_*`, `wip02_*` | earlier passes, for the record | 1280x720 previews |
 
 Stills are JPEG re-saves of the PNG captures (quality 80 to 88) to stay under 600 KB.
