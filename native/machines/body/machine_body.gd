@@ -582,7 +582,7 @@ func _gait(delta: float, cont: bool, v_loc: Vector3, act: Dictionary) -> void:
 						# ...but never longer than its turn in the cycle, and a late foot makes up a little time, so that
 						# lateness dies away instead of being handed from pair to pair
 						var sched: float = swing_frac * T
-						var d_min: float = maxf(0.25, minf(sqrt(5.77 * d_est / 80.0), sched * 0.85))
+						var d_min: float = maxf(0.27, minf(sqrt(5.77 * d_est / 80.0), sched * 0.85))
 						L.sw_dur = maxf(d_min, (swing_frac - phi) * T) if window else maxf(d_min, minf(sched * 0.8, 0.4))
 						L.sw_from = L.plant; L.sw_from_yaw = L.plant_yaw
 						L.sw_to = L.plant; L.sw_to_yaw = L.plant_yaw
@@ -601,7 +601,11 @@ func _gait(delta: float, cont: bool, v_loc: Vector3, act: Dictionary) -> void:
 					var st_f := ((v_f + Vector3(0, o_f, 0).cross(home)) * duty * T).limit_length(stride * 1.2)
 					var to_new: Vector3 = fut * (home + (st_f * 0.5 if moving else Vector3.ZERO))
 					var g := 1.0 if L.sw_t < 0.5 else 1.0 - smoothstep(0.5, 0.8, L.sw_t)
-					L.sw_to = L.sw_to.lerp(to_new, g) if L.sw_t > delta / L.sw_dur * 1.5 else to_new
+					if L.sw_t > delta / L.sw_dur * 1.5:
+						# the landing spot follows the plan, but only as fast as a plan can honestly change
+						L.sw_to = L.sw_to.move_toward(L.sw_to.lerp(to_new, g), (eff * 1.5 + 2.5) * delta)
+					else:
+						L.sw_to = to_new
 					L.sw_to_yaw = lerp_angle(L.sw_to_yaw, _facing + _omega * rem, g)
 				if L.sw_t >= 1.0:
 					L.swing = false
@@ -614,7 +618,8 @@ func _gait(delta: float, cont: bool, v_loc: Vector3, act: Dictionary) -> void:
 			var wt := 1.12 * t / (1.12 * t + (1.0 - t))                 # peak a little early: lift, carry, long soft landing
 			var q := wt * (1.0 - wt)
 			var dd: float = (L.sw_to - L.sw_from).length()
-			p.y = 64.0 * q * q * q * cfg["step_height"] * clampf(dd / (stride * 0.6), 0.12, 1.0) + L.sw_y0 * (1.0 - s)
+			var quick: float = clampf(L.sw_dur * L.sw_dur / 0.1156, 0.45, 1.0)      # a hurried step is a low step
+			p.y = 64.0 * q * q * q * cfg["step_height"] * quick * clampf(dd / (stride * 0.6), 0.12, 1.0) + L.sw_y0 * (1.0 - s)
 			L.pos = p
 			L.yaw = lerp_angle(L.sw_from_yaw, L.sw_to_yaw, s)
 			L.contact = false
