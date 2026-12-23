@@ -309,7 +309,7 @@ HIPS = {"fl": ((0.53, -0.55), -25.0), "rl": ((0.53, 0.55), 38.0)}      # yaw axi
 SHO = (0.38, -0.915)                                                    # shoulder yaw axis in plan
 MAST = (0.0, -0.53)
 DECK = 1.34
-HEAD_S = 1.3
+HEAD_S = 1.6
 HEAD_YAW_Z = DECK + 0.215
 HEAD_PITCH_Z = HEAD_YAW_Z + 0.14 * HEAD_S
 FAN = (0.0, 0.6175)
@@ -350,6 +350,10 @@ def build_body():
     raw += [hs.box((0.05, 0.03, 0.09), (0.4275 + nx * 0.025, y, 1.275 + nz * 0.025), rot=(0, -33.2, 0), material=DARK) for y in (-0.25, 0.0, 0.25)]
     lr += [hs.bolts([(0.4275 + nx * 0.01 + 0.035 * k * -nz, y, 1.275 + nz * 0.01 + 0.035 * k * nx) for y in (-0.32, 0.0, 0.32) for k in (-1, 1)], r=0.007, h=0.005, normal=(nx, 0, nz), material=BARE)]
     lr.append(tube(ring_pts((0.285, 0.0, 0.785), 0.035, 8, "x"), 0.009, BARE, closed=True, res=1))
+    # engine cowl: one clean raised mass over the deck, so the chassis reads as a block from the game camera
+    cowl = hs.prism([(-0.41, DECK), (0.41, DECK), (0.41, DECK + 0.09), (0.31, DECK + 0.19), (-0.31, DECK + 0.19), (-0.41, DECK + 0.09)], 0.68, material=YEL)
+    big.append(xf(cowl, Tr(0, 0.02, 0)))
+    raw += hazard(Tr(0, 0.02, DECK + 0.19) @ Rx(90), 0.56, 0.05, 8)
     # deck: hinged hatch (left), louvred vent and filler cap (right)
     big.append(hs.box((0.27, 0.56, 0.014), (0.225, 0.0, DECK + 0.007), material=YEL))
     raw += [hs.box((0.014, 0.014, 0.022), (0.14, y, DECK + 0.022), material=BARE) for y in (-0.05, 0.05)]
@@ -529,6 +533,9 @@ def build_head():
 
 UP = (0, 0, 1)
 body_mesh, pack_mesh = build_body()
+PACK_M = Tr(0, FAN[1], 0.92) @ Matrix.Diagonal((1.2, 1.0, 1.3, 1.0)) @ Tr(0, -FAN[1], -0.92)
+xf(pack_mesh, PACK_M)
+BEACON = tuple(PACK_M @ Vector(BEACON))
 body = part("body", body_mesh, (0, 0, 0), group="body")
 pack = part("pack", pack_mesh, (0, FAN[1], 0.92), body, group="pack")
 

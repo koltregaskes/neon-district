@@ -205,17 +205,17 @@
   "beacon_socket": {
    "parent": "pack",
    "pos": [
-    0.265,
-    1.675,
+    0.318,
+    1.9015,
     -0.835
    ]
   },
   "eye_socket": {
    "parent": "head_pitch",
    "pos": [
-    -0.1105,
-    1.737,
-    0.657
+    -0.136,
+    1.779,
+    0.684
    ]
   },
   "foot_fl_tip": {
@@ -497,7 +497,7 @@
    "parent": "head_yaw",
    "pivot": [
     0.0,
-    1.737,
+    1.779,
     0.53
    ]
   },
@@ -525,8 +525,8 @@
    "limits": null,
    "parent": "pack",
    "pivot": [
-    0.265,
-    1.675,
+    0.318,
+    1.9015,
     -0.835
    ]
   },
@@ -536,9 +536,9 @@
    "limits": null,
    "parent": "head_pitch",
    "pivot": [
-    -0.1105,
-    1.737,
-    0.647
+    -0.136,
+    1.779,
+    0.674
    ]
   },
   "lamp_lance": {
@@ -1031,7 +1031,7 @@
  "stats": {
   "parts": 43,
   "surfaces": 165,
-  "triangles": 87528
+  "triangles": 88076
  },
  "tris": {
   "arm_l_fore": 2368,
@@ -1046,9 +1046,9 @@
   "arm_r_shoulder": 2088,
   "arm_r_tool": 2396,
   "arm_r_upper": 1820,
-  "body": 13920,
-  "head_pitch": 2024,
-  "head_yaw": 1312,
+  "body": 14156,
+  "head_pitch": 2128,
+  "head_yaw": 1328,
   "lamp_beacon": 72,
   "lamp_eye": 12,
   "lamp_lance": 36,
@@ -1076,6 +1076,6 @@
   "leg_rr_ram_cyl": 280,
   "leg_rr_ram_rod": 144,
   "leg_rr_upper": 2394,
-  "pack": 4096
+  "pack": 4288
  }
 }
