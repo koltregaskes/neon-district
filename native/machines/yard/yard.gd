@@ -24,6 +24,9 @@ const FLOOR := {
 	"wreck_sink_mm": 30.0, "wreck_rest_speed": 0.08,
 }
 
+const AIM_SETTLE_S := 0.75        # the aim must have been steadily trackable this long before the head is judged
+const AIM_JUMP_DEG := 4.0         # an aim direction that moves more than this in one tick is a jump, not tracking
+
 var machine := "lasher"
 var body_json := {}
 var scene_path := ""
@@ -236,9 +239,9 @@ func _run_metrics() -> void:
 		var r: Dictionary = await _measure(n)
 		per[n] = r
 		total_us += r["cost_us_total"]; total_n += r["frames_alive"]
-		print("YARD %-12s frames=%d slide_frame=%.3fmm slide_stance=%.3fmm ground=[%.2f,%.2f]mm flat=%.3fdeg clamp=%d limit=%d ram=%d ram_axis=%.3fdeg aim=%.2fdeg pop_ang=%.0f(%s@%d) pop_lin=%.1f cost=%.0fus steps=%d" % [
+		print("YARD %-12s frames=%d slide_frame=%.3fmm slide_stance=%.3fmm ground=[%.2f,%.2f]mm flat=%.3fdeg clamp=%d limit=%d ram=%d ram_axis=%.3fdeg aim=%.2fdeg/%d pop_ang=%.0f(%s@%d) pop_lin=%.1f cost=%.0fus steps=%d" % [
 			n, r["frames"], r["slide_frame_mm"], r["slide_stance_mm"], r["ground_min_mm"], r["ground_max_mm"], r["flat_deg"], r["ik_clamped"], r["limit_viol"], r["ram_bad"],
-			r["ram_axis_deg"], r["aim_deg"], r["pop_ang"], r["pop_ang_part"], r["pop_ang_frame"], r["pop_lin"], r["cost_us"], r["steps"]])
+			r["ram_axis_deg"], r["aim_deg"], r["aim_frames"], r["pop_ang"], r["pop_ang_part"], r["pop_ang_frame"], r["pop_lin"], r["cost_us"], r["steps"]])
 	# contract checks
 	var contract := {}
 	if only == "":
@@ -288,6 +291,9 @@ func _measure(n: String, start := 0, count := -1, b_in: MachineBody = null, chec
 	var end := s.frames.size() if count < 0 else mini(s.frames.size(), start + count)
 	var died := false
 	var lim_seen := {}
+	var aim_prev := Vector3.ZERO; var aim_run := 0
+	r["aim_frames"] = 0
+	var trace := _env("YARD_TRACE", "") != ""
 	for fi in range(start, end):
 		var fr: Dictionary = s.frames[fi]
 		var st: Dictionary = fr["state"]
@@ -301,21 +307,23 @@ func _measure(n: String, start := 0, count := -1, b_in: MachineBody = null, chec
 			await get_tree().physics_frame
 			continue
 		r["cost_us_total"] += us; r["frames_alive"] += 1
-		r["ik_clamped"] += b.dbg["ik_clamped"]; r["limit_viol"] += b.dbg["limit_viol"]; r["ram_bad"] += b.dbg["ram_bad"]
-		if b.dbg["ik_clamped"] > 0: _fail(n, "ik_clamped", b.dbg["ik_clamped"], 0, fi)
-		if b.dbg["limit_viol"] > 0:
-			_fail(n, "joint_limit", b.dbg["limit_viol"], 0, fi)
-			lim_seen[b.dbg["limit_at"].get_slice(" ", 0)] = b.dbg["limit_at"]
-		if b.dbg["ram_bad"] > 0: _fail(n, "ram_travel", b.dbg["ram_bad"], 0, fi)
+		r["ik_clamped"] += b.n_clamped; r["limit_viol"] += b.n_limit; r["ram_bad"] += b.n_ram_bad
+		if b.n_clamped > 0:
+			_fail(n, "ik_clamped", b.n_clamped, 0, fi)
+			if trace: print("YARD   clamp %s f=%d %s" % [n, fi, b.clamp_at])
+		if b.n_limit > 0:
+			_fail(n, "joint_limit", b.n_limit, 0, fi)
+			lim_seen[b.limit_at.get_slice(" ", 0)] = b.limit_at
+		if b.n_ram_bad > 0: _fail(n, "ram_travel", b.n_ram_bad, 0, fi)
 		# ---- feet, measured on the model itself (the sole marker), not on what the planner intended
-		for F in b.dbg["feet"]:
-			if F["gone"]: continue
-			var id: String = F["id"]
+		for F in b.legs:
+			if F.gone: continue
+			var id: String = F.id
 			var sole := b.marker_world("foot_%s_tip" % id)
 			var mm := sole.y * 1000.0
 			r["ground_min_mm"] = minf(r["ground_min_mm"], mm)
 			if mm < -FLOOR["ground_mm"]: _fail(n, "foot_below_ground_mm", mm, -FLOOR["ground_mm"], fi)
-			if F["contact"] and not F["drag"]:
+			if F.contact and not F.drag:
 				r["ground_max_mm"] = maxf(r["ground_max_mm"], mm)
 				if mm > FLOOR["ground_mm"]: _fail(n, "stance_foot_floating_mm", mm, FLOOR["ground_mm"], fi)
 				var up := b.part_world("leg_%s_foot" % id).basis.y.normalized()
@@ -332,7 +340,7 @@ func _measure(n: String, start := 0, count := -1, b_in: MachineBody = null, chec
 				else:
 					stance_acc[id] = 0.0
 					if prev_foot.has(id): r["steps"] += 1
-			prev_contact[id] = F["contact"] and not F["drag"]
+			prev_contact[id] = F.contact and not F.drag
 			prev_foot[id] = sole
 		# ---- rams: both ends on their pins, barrel and rod on one line
 		for R in b.rams:
@@ -346,15 +354,27 @@ func _measure(n: String, start := 0, count := -1, b_in: MachineBody = null, chec
 			r["ram_axis_deg"] = maxf(r["ram_axis_deg"], e)
 			if e > FLOOR["ram_axis_deg"]: _fail(n, "ram_axis_deg", e, FLOOR["ram_axis_deg"], fi)
 		# ---- head on the aim point (geometric)
-		if st["aim_weight"] >= 0.999 and b.dbg.get("aim_reachable", false) and b.rig["head"] != null and not b._detached.has("head"):
+		# Measured on every frame where the aim has been steadily trackable for AIM_SETTLE_S: weight 1, inside the
+		# head's travel, and the aim direction (seen from the machine) not jumping. A head cannot be on a target
+		# that has just appeared or teleported without snapping; how fast it gets there is bounded by the pop check.
+		var trackable := false
+		if st["aim_weight"] >= 0.999 and b.aim_reachable and b.rig["head"] != null and not b._detached.has("head"):
 			var hp = st["parts"].get("head", null)
 			if hp == null or hp["hp"] >= 0.5:
 				var eye := b.marker_world(b.rig["head"]["eye"])
-				var fwd := b.part_world(b.rig["head"]["pitch"]).basis.z.normalized()
 				var want := ((st["aim"] as Vector3) - eye).normalized()
-				var ae := rad_to_deg(acos(clampf(fwd.dot(want), -1, 1)))
-				r["aim_deg"] = maxf(r["aim_deg"], ae)
-				if ae > FLOOR["aim_deg"]: _fail(n, "aim_deg", ae, FLOOR["aim_deg"], fi)
+				var want_l: Vector3 = b.global_transform.basis.inverse() * want
+				trackable = aim_prev != Vector3.ZERO and rad_to_deg(acos(clampf(want_l.dot(aim_prev), -1, 1))) < AIM_JUMP_DEG
+				aim_prev = want_l
+				aim_run = aim_run + 1 if trackable else 0
+				if aim_run >= int(AIM_SETTLE_S * 60.0):
+					var fwd := b.part_world(b.rig["head"]["pitch"]).basis.z.normalized()
+					var ae := rad_to_deg(acos(clampf(fwd.dot(want), -1, 1)))
+					r["aim_deg"] = maxf(r["aim_deg"], ae); r["aim_frames"] += 1
+					if ae > FLOOR["aim_deg"]: _fail(n, "aim_deg", ae, FLOOR["aim_deg"], fi)
+			else: aim_prev = Vector3.ZERO
+		else: aim_prev = Vector3.ZERO
+		if not trackable: aim_run = 0
 		# ---- pops: joint angular acceleration and part linear acceleration in the machine's own frame
 		var qs: Array = []; var ps: Array = []
 		for i in b.names.size():
@@ -375,7 +395,9 @@ func _measure(n: String, start := 0, count := -1, b_in: MachineBody = null, chec
 					if aa > r["pop_ang"]:
 						r["pop_ang"] = aa; r["pop_ang_part"] = b.names[i]; r["pop_ang_frame"] = fi
 					if la > r["pop_lin"]:
-						r["pop_lin"] = la; r["pop_lin_part"] = b.names[i]
+						r["pop_lin"] = la; r["pop_lin_part"] = b.names[i]; r["pop_lin_frame"] = fi
+					if trace and (la > FLOOR["pop_lin_acc"] or aa > FLOOR["pop_ang_acc"]) and r["frames"] < 100000:
+						print("YARD   pop %s f=%d %s lin=%.0f ang=%.0f" % [n, fi, b.names[i], la, aa])
 			w1 = ws; v1 = vs
 		else:
 			w1 = []; v1 = []
@@ -384,9 +406,10 @@ func _measure(n: String, start := 0, count := -1, b_in: MachineBody = null, chec
 	if r["pop_ang"] > FLOOR["pop_ang_acc"]: _fail(n, "pop_ang_acc", r["pop_ang"], FLOOR["pop_ang_acc"], r["pop_ang_frame"])
 	if r["pop_lin"] > FLOOR["pop_lin_acc"]: _fail(n, "pop_lin_acc", r["pop_lin"], FLOOR["pop_lin_acc"])
 	if r["nan"] > 0: _fail(n, "nan", r["nan"], 0)
+	if n == "aim_track" and start == 0 and count < 0 and r["aim_frames"] < 200: _fail(n, "aim_check_vacuous", r["aim_frames"], 200)
 	r["cost_us"] = r["cost_us_total"] / maxf(1.0, r["frames_alive"])
 	if not lim_seen.is_empty(): print("YARD   limits ", n, " ", lim_seen.values())
-	if r["pop_lin"] > FLOOR["pop_lin_acc"]: print("YARD   pop_lin ", n, " ", r["pop_lin_part"])
+	if r["pop_lin"] > FLOOR["pop_lin_acc"]: print("YARD   pop_lin ", n, " ", r["pop_lin_part"], "@", r.get("pop_lin_frame", -1))
 	if died:
 		r["wreck"] = await _check_wreck(n, b)
 	if b_in == null:
