@@ -222,6 +222,9 @@ func _deck() -> void:
 	for ix in range(-6, 4):
 		for rz in [-3.1, 3.1]:
 			kit("crane_rail_4", Vector3(ix * 4 + 2, 0.0, rz), 0)
+	# gantry crane legs standing on the rails west of the junction
+	for rz in [-3.1, 3.1]:
+		kit("crane_leg", Vector3(-8.6, 0.0, rz), 0)
 	# south and east edges with railings
 	for ix in range(-6, 4):
 		kit("deck_edge_4", Vector3(ix * 4 + 2, 0, 8), 180)
@@ -545,15 +548,15 @@ func _grunge() -> void:
 	for i in 7:
 		place.call("tyre%d" % (i % 3), Vector3(g.randf_range(0.8, 6.5), 0.05, g.randf_range(-30, -9)), g.randf_range(-6, 6), Vector2(2.2, g.randf_range(7, 11)), g.randf_range(0.35, 0.7))
 	place.call("tyre1", Vector3(2.5, 0.05, -5.5), 38.0, Vector2(2.2, 9.0), 0.6)
-	for i in 34:
+	for i in 96:
 		var pz := g.randf_range(-7.5, 7.5)
-		place.call("stain%d" % (i % 4), Vector3(g.randf_range(-23, 15), 0.05, pz), g.randf_range(0, 360), Vector2.ONE * g.randf_range(0.9, 3.2), g.randf_range(0.45, 0.85))
+		place.call("stain%d" % (i % 4), Vector3(g.randf_range(-23, 15), 0.05, pz), g.randf_range(0, 360), Vector2.ONE * g.randf_range(0.5, 2.6), g.randf_range(0.5, 0.9))
 	for i in 12:
 		place.call("stain%d" % (i % 4), Vector3(g.randf_range(-3.5, 7.5), 0.05, g.randf_range(-31, -8)), g.randf_range(0, 360), Vector2.ONE * g.randf_range(0.9, 2.8), g.randf_range(0.45, 0.85))
-	for i in 9:
+	for i in 20:
 		place.call("patch%d" % (i % 3), Vector3(g.randf_range(-22, 14), 0.05, g.randf_range(-7, 7)), [0.0, 90.0][i % 2] + g.randf_range(-2, 2), Vector2(g.randf_range(2.0, 4.5), g.randf_range(1.6, 3.4)), g.randf_range(0.3, 0.5))
-	for i in 14:
-		place.call("scuff%d" % (i % 3), Vector3(g.randf_range(-22, 14), 0.05, g.randf_range(-7.5, 7.5)), g.randf_range(0, 360), Vector2.ONE * g.randf_range(1.5, 3.5), g.randf_range(0.15, 0.3))
+	for i in 70:
+		place.call("scuff%d" % (i % 3), Vector3(g.randf_range(-22, 14), 0.05, g.randf_range(-7.5, 7.5)), g.randf_range(0, 360), Vector2.ONE * g.randf_range(0.8, 2.6), g.randf_range(0.3, 0.6))
 
 func _dressing() -> void:
 	_grunge()
