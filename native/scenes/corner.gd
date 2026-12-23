@@ -106,7 +106,7 @@ func _ready() -> void:
 			if c is Node3D and c.has_meta("module"):
 				var mn: String = c.get_meta("module")
 				if c.global_position.y < -0.5: PlanarReflection.set_layers(c, PlanarReflection.BELOW_LAYER)
-				elif mn in ["deck_4x4", "road_4x4", "deck_plate_4", "deck_drain_4", "deck_edge_4"]: PlanarReflection.set_layers(c, PlanarReflection.GROUND_LAYER)
+				elif mn in ["deck_4x4", "road_4x4", "deck_plate_4", "deck_drain_4", "deck_edge_4", "deck_steel_4", "deck_hatch_4", "crane_rail_4"]: PlanarReflection.set_layers(c, PlanarReflection.GROUND_LAYER)
 	print("CORNER modules=", modules_used.size(), " unknown_materials=", Mat.unknown)
 	if Capture.args.has("lint"):
 		var r := SceneLint.check(self)
@@ -207,7 +207,7 @@ func _deck() -> void:
 			if iz == -1 or iz == 0:
 				# the junction is quay deck, not a road: steel plate, drain runs and worn asphalt bays in a fixed patchwork
 				var h := posmod(ix * 5 + iz * 11, 7)
-				m = "deck_plate_4" if h < 3 else ("deck_drain_4" if h == 3 else ("deck_4x4" if h == 4 else "road_4x4"))
+				m = ["deck_plate_4", "deck_steel_4", "deck_steel_4", "deck_drain_4", "deck_hatch_4", "deck_4x4", "road_4x4"][h]
 			elif (ix * 7 + iz * 3) % 5 == 0: m = "deck_plate_4"
 			elif ix % 3 == 0: m = "deck_drain_4"
 			kit(m, p, 90 if (ix + iz) % 2 == 0 and m != "deck_drain_4" else 0)
@@ -218,6 +218,10 @@ func _deck() -> void:
 		for ix in range(-1, 2):
 			kit("road_4x4" if ix >= 0 else ("deck_plate_4" if iz % 2 == 0 else "deck_4x4"), Vector3(ix * 4 + 2, 0, iz * 4 + 2), 0)
 		kit("kerb_4", Vector3(0.0, 0, iz * 4 + 2), 90)
+	# gantry crane rails let into the deck along the junction
+	for ix in range(-6, 4):
+		for rz in [-3.1, 3.1]:
+			kit("crane_rail_4", Vector3(ix * 4 + 2, 0.0, rz), 0)
 	# south and east edges with railings
 	for ix in range(-6, 4):
 		kit("deck_edge_4", Vector3(ix * 4 + 2, 0, 8), 180)

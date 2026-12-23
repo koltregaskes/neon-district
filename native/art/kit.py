@@ -177,6 +177,55 @@ def deck_plate_4():
     hs.part("deck_plate", P, bevel=0.006)
 
 @module
+def deck_steel_4():
+    """Steel quay deck bay: four chequer plates in a bolted frame, a twist-lock socket and lifting eyes."""
+    P = [hs.box((4, 4, 0.3), (0, 0, -0.15), material="steel_dark")]
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            P.append(hs.box((1.82, 1.82, 0.02), (sx * 0.98, sy * 0.98, 0.002), material="chequer_plate"))
+            P.append(hs.bolts(hs.grid(4, 4, 1.62, 1.62, (sx * 0.98, sy * 0.98, 0.012)), r=0.016, h=0.008))
+            P.append(hs.box((0.16, 0.035, 0.014), (sx * 0.98, sy * 1.6, 0.016), material="steel_bare"))
+    P.append(hs.box((4, 0.1, 0.012), (0, 0, 0.006), material="steel_rusty"))
+    P.append(hs.box((0.1, 4, 0.012), (0, 0, 0.006), material="steel_rusty"))
+    hs.groove(P[0], (0.2, 0.12, 0.05), (0, 0, 0), material="steel_bare")
+    P.append(hs.box((0.34, 0.26, 0.016), (0, 0, 0.012), material="paint_yellow"))
+    hs.groove(P[-1], (0.18, 0.1, 0.05), (0, 0, 0.012), material="steel_dark")
+    hs.part("deck_steel", P, bevel=0.004)
+
+@module
+def deck_hatch_4():
+    """Deck slab with a large hinged hatch cover, hazard border and recessed pull handles."""
+    P = [hs.box((4, 4, 0.3), (0, 0, -0.15), material="deck")]
+    hs.groove(P[0], (2.7, 2.7, 0.03), (0, 0, 0), material="concrete_dark")
+    P.append(hs.box((2.62, 2.62, 0.03), (0, 0, 0.0), material="chequer_plate"))
+    for s in (-1, 1):
+        P.append(hs.box((2.62, 0.09, 0.006), (0, s * 1.2, 0.017), material="paint_yellow"))
+        P.append(hs.box((0.09, 2.62, 0.006), (s * 1.2, 0, 0.017), material="paint_yellow"))
+        P.append(hs.cyl(0.035, 0.42, (s * 0.7, 1.33, 0.02), (0, 90, 0), segs=10, material="steel_bare"))
+        hs.groove(P[1], (0.3, 0.1, 0.03), (s * 0.8, -0.95, 0.015), material="steel_dark")
+        P.append(hs.cyl(0.012, 0.26, (s * 0.8, -0.95, 0.008), (0, 90, 0), segs=8, material="steel_bare"))
+    P.append(hs.bolts(hs.grid(6, 6, 2.44, 2.44, (0, 0, 0.015)), r=0.014, h=0.007))
+    for s in (-1, 1):
+        hs.groove(P[0], (4.2, 0.02, 0.02), (0, s * 1.995, 0), material="concrete_dark")
+        hs.groove(P[0], (0.02, 4.2, 0.02), (s * 1.995, 0, 0), material="concrete_dark")
+    hs.part("deck_hatch", P, bevel=0.005)
+
+@module
+def crane_rail_4():
+    """Crane rail let into the deck: bed plate, rail head, clips and bolts. Lays over deck tiles."""
+    P = [hs.box((4, 0.46, 0.014), (0, 0, 0.007), material="steel_rusty")]
+    P.append(hs.box((4, 0.075, 0.05), (0, 0, 0.025), material="steel_bare"))
+    P.append(hs.box((4, 0.16, 0.016), (0, 0, 0.016), material="steel_dark"))
+    for i in range(8):
+        x = -1.75 + i * 0.5
+        for s in (-1, 1):
+            P.append(hs.box((0.09, 0.07, 0.022), (x, s * 0.11, 0.022), material="steel_dark"))
+        P.append(hs.bolts([(x, -0.17, 0.014), (x, 0.17, 0.014)], r=0.016, h=0.012))
+    for s in (-1, 1):
+        P.append(hs.box((4, 0.03, 0.02), (0, s * 0.225, 0.008), material="paint_yellow"))
+    hs.part("crane_rail", P, bevel=0.003)
+
+@module
 def kerb_4():
     P = [hs.box((4, 0.3, 0.14), (0, 0, 0.07), material="concrete")]
     for i in range(4):
