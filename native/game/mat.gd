@@ -10,7 +10,23 @@ var noise: Texture2D
 
 func _ready() -> void:
 	defs = JSON.parse_string(FileAccess.get_file_as_string("res://art/materials.json"))["materials"]
+	# other lanes add materials without editing the library: any materials.add.json under these folders (same format)
+	for root in ["res://machines", "res://hero"]:
+		_load_additions(root)
 	noise = _make_noise()
+
+func _load_additions(dir_path: String) -> void:
+	var d := DirAccess.open(dir_path)
+	if d == null: return
+	for f in d.get_files():
+		if f == "materials.add.json":
+			var j = JSON.parse_string(FileAccess.get_file_as_string(dir_path + "/" + f))
+			if j is Dictionary and j.has("materials"):
+				for k in j["materials"]:
+					if defs.has(k): push_error("material name clash in %s/%s: %s" % [dir_path, f, k])
+					else: defs[k] = j["materials"][k]
+	for sub in d.get_directories():
+		_load_additions(dir_path + "/" + sub)
 
 func _make_noise() -> Texture2D:
 	# three decorrelated tiling value-noise channels, fixed seed
