@@ -147,10 +147,14 @@ static func build(name: String, body_json: Dictionary, seed_value := 7) -> YardS
 				s.hostile(false).go(2.5)
 			elif name.begins_with("lose_"):
 				var g := name.trim_prefix("lose_")
+				# a machine that has lost a leg is driven within what its data file says it can still do
+				var turn_after := 1.0
+				if g.begins_with("leg_"):
+					turn_after = minf(1.0, float(body_json["turn_rate"]) * float(body_json.get("degraded", {}).get("leg_lost", {}).get("turn_rate", 1.0)))
 				s.go(0.5).go(2.5, F * vmax * 0.5)
 				s.hit(g, Vector3(0.5, 0, -0.8), 1500.0, 0.6).go(1.5, F * vmax * 0.5)
 				s.hit(g, Vector3(-0.5, 0, -0.8), 1500.0, 0.25).go(2.5, F * vmax * 0.5)
-				s.detach(g, Vector3(0.6, 0.3, -0.5), 2400.0).go(4.0, F * vmax * 0.45).go(1.0, Vector3.ZERO, 1.0).go(2.5)
+				s.detach(g, Vector3(0.6, 0.3, -0.5), 2400.0).go(4.0, F * vmax * 0.45).go(1.0, Vector3.ZERO, turn_after).go(2.5)
 			elif name == "die_walking":
 				s.go(0.3).go(2.5, F * vmax * 0.8).die(Vector3(0, 0, -1), 3000.0).rest(7.0)
 			elif name.begins_with("die_"):

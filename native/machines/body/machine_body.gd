@@ -24,7 +24,8 @@ var cfg := {
 	"stance_scale": 1.0,        # widens or narrows the rest footprint
 	"stroke": 0.62,             # the stance stroke the legs are comfortable with (metres)
 	"v_ref": 2.4,               # speed at which the cadence tops out
-	"t_min": 0.72, "t_max": 1.25,
+	"t_min": 0.72, "t_max": 1.25, "t_floor": 0.5,
+	"stroke_max": 0.9, "stroke_turn": 0.56,
 	"duty_walk": 0.72, "duty_trot": 0.50,
 	"trot_speed": 1.7,          # speed at which the walk has fully become a trot
 	"step_height": 0.20,
@@ -99,6 +100,8 @@ var _was_moving := false
 var _drop := 0.0; var _drop_v := 0.0
 var _facing := 0.0
 var _omega := 0.0
+var _lim_v := 3.0; var _lim_w := 2.0   # the machine's own limits (data file), which bound every prediction
+var _alpha := 0.0               # yaw acceleration, for planning steps into a turn
 var _acc := Vector3.ZERO
 var _spr_pos := Vector3.ZERO; var _spr_pos_v := Vector3.ZERO
 var _spr_rot := Vector3.ZERO; var _spr_rot_v := Vector3.ZERO
@@ -151,6 +154,8 @@ func _load() -> void:
 	get_node("/root/Mat").apply_tree(model)
 	rig = JSON.parse_string(FileAccess.get_file_as_string("res://machines/data/%s.rig.json" % machine_id))
 	body_json = JSON.parse_string(FileAccess.get_file_as_string("res://machines/%s/%s.body.json" % [machine_id, machine_id]))
+	_lim_v = float(body_json["max_speed"]) * 1.1
+	_lim_w = float(body_json["turn_rate"]) * 1.1
 	for an in body_json["actions"].keys():
 		var ad: Dictionary = body_json["actions"][an]
 		act_ticks[StringName(an)] = [float(ad["windup_ticks"]), float(ad["active_ticks"]), float(ad["recover_ticks"])]
@@ -301,7 +306,9 @@ func present(state: Dictionary, events: Array, delta: float) -> void:
 		_reset_history(state)
 	else:
 		var w := wrapf(facing - _last_facing, -PI, PI) / delta
+		var o_prev := _omega
 		_omega = lerpf(_omega, w, 1.0 - exp(-delta * 14.0))
+		_alpha = lerpf(_alpha, (_omega - o_prev) / delta, 1.0 - exp(-delta * 8.0))
 		var a := (vel - _last_vel) / delta
 		_acc = _acc.lerp(a, 1.0 - exp(-delta * 8.0))
 	_last_time = time; _last_facing = facing; _last_vel = vel; _has_hist = true
@@ -348,7 +355,7 @@ func _extra_pose(_state: Dictionary, _act: Dictionary, _delta: float) -> void:
 	pass
 
 func _reset_history(state: Dictionary) -> void:
-	_omega = 0.0; _acc = Vector3.ZERO
+	_omega = 0.0; _alpha = 0.0; _acc = Vector3.ZERO
 	_spr_pos_v = Vector3.ZERO; _spr_rot_v = Vector3.ZERO
 	_kick = Vector3.ZERO; _kick_v = Vector3.ZERO; _kick_r = Vector3.ZERO; _kick_rv = Vector3.ZERO
 	_kick_imp = Vector3.ZERO; _kick_rimp = Vector3.ZERO
@@ -420,17 +427,24 @@ func _gait(delta: float, cont: bool, v_loc: Vector3, act: Dictionary) -> void:
 	var om := Vector3(0, _omega, 0)
 	var a_loc := global_transform.basis.inverse() * _acc
 	a_loc.y = 0.0
-	var v_pl := v_loc + a_loc * 0.35
+	var v_pl := (v_loc + a_loc * 0.35).limit_length(maxf(_lim_v, v_loc.length()))
 	if v_pl.dot(v_loc) < 0.0: v_pl = Vector3.ZERO
+	var w_cap := maxf(_lim_w, absf(_omega))
+	var o_pl := clampf(_omega + _alpha * 0.35, -w_cap, w_cap)
+	if o_pl * _omega < 0.0: o_pl = 0.0
+	var o_cd := clampf(_omega + _alpha * 0.6, -w_cap, w_cap)
+	if o_cd * _omega < 0.0: o_cd = 0.0
+	var v_cd := (v_loc + a_loc * 0.6).limit_length(maxf(_lim_v, v_loc.length()))
+	if v_cd.dot(v_loc) < 0.0: v_cd = Vector3.ZERO
+	var cad := 0.0
 	for L in legs:
 		var oc := om.cross(L.home)
 		eff = maxf(eff, (v_loc + oc).length())
-		plan = maxf(plan, (v_pl + oc).length())
+		plan = maxf(plan, (v_pl + Vector3(0, o_pl, 0).cross(L.home)).length())
+		cad = maxf(cad, (v_cd + Vector3(0, o_cd, 0).cross(L.home)).length())
 	plan = maxf(plan, eff)
+	cad = maxf(minf(cad, cfg["v_ref"]), plan)
 	# cadence looks further ahead still: a machine told to go picks its feet up quickly from the first step
-	var v_cd := v_loc + a_loc * 0.6
-	var cad := plan
-	if v_cd.dot(v_loc) >= 0.0: cad = maxf(cad, minf(v_cd.length(), cfg["v_ref"]))
 	var T := _cycle_time(cad)
 	var duty := _duty(plan)
 	var mix := _gait_mix(plan)
@@ -439,8 +453,16 @@ func _gait(delta: float, cont: bool, v_loc: Vector3, act: Dictionary) -> void:
 		if L.use == 2: n_live += 1
 	var tripod := n_live < legs.size()
 	if tripod:
-		duty = maxf(duty, 0.72); mix = 0.0
-		T = maxf(T, 0.86)
+		duty = 0.72; mix = 0.0
+	# no leg is asked for a longer stroke than it can make: when the ground runs fast under the feet, above all in a
+	# turn (which sweeps the feet sideways under the body), the machine takes quicker, shorter steps
+	var r_max := 0.0
+	for L in legs: r_max = maxf(r_max, Vector2(L.home.x, L.home.z).length())
+	var rot_part := clampf(absf(o_pl) * r_max / maxf(plan, 0.05), 0.0, 1.0)
+	var budget: float = lerpf(cfg["stroke_max"], cfg["stroke_turn"], rot_part)
+	if tripod: budget = minf(budget, cfg["stroke"])
+	T = minf(T, budget / maxf(plan * duty, 0.01))
+	T = clampf(T, 0.9 if tripod else cfg["t_floor"], cfg["t_max"])
 	var swing_frac := 1.0 - duty
 	var moving := eff > 0.06
 	if cont and moving and not _was_moving:
@@ -555,7 +577,10 @@ func _gait(delta: float, cont: bool, v_loc: Vector3, act: Dictionary) -> void:
 					if (window and need) or urgent:
 						n_stance -= 1
 						L.swing = true; L.sw_t = 0.0; L.done = true; L.sw_y0 = 0.0
-						L.sw_dur = maxf(0.27, (swing_frac - phi) * T) if window else clampf(swing_frac * T * 0.8, 0.27, 0.4)
+						# a swing is never so hurried that the foot is thrown: its time grows with the ground it must cover
+						var d_est: float = el + stride * 0.5 + plan * 0.3
+						var d_min: float = clampf(sqrt(5.77 * d_est / 80.0), 0.25, 0.4)
+						L.sw_dur = maxf(d_min, (swing_frac - phi) * T) if window else maxf(d_min, minf(swing_frac * T * 0.8, 0.4))
 						L.sw_from = L.plant; L.sw_from_yaw = L.plant_yaw
 						L.sw_to = L.plant; L.sw_to_yaw = L.plant_yaw
 			if L.swing:
@@ -564,10 +589,13 @@ func _gait(delta: float, cont: bool, v_loc: Vector3, act: Dictionary) -> void:
 					# keep re-planning the landing until late in the swing
 					var rem: float = (1.0 - L.sw_t) * L.sw_dur
 					# where the machine will be when this foot lands, and how fast it will be going by then
-					var fut := Transform3D(Basis(UP, _facing + _omega * rem), root.origin + root.basis * (v_loc * rem + a_loc * (0.5 * rem * rem)))
-					var v_f := v_loc + a_loc * (rem + 0.3 * duty * T)
+					var fut := Transform3D(Basis(UP, _facing + _omega * rem + _alpha * (0.5 * rem * rem)), root.origin + root.basis * (v_loc * rem + a_loc * (0.5 * rem * rem)))
+					var v_f := (v_loc + a_loc * (rem + 0.3 * duty * T)).limit_length(maxf(_lim_v, v_loc.length()))
 					if v_f.dot(v_loc) < 0.0: v_f = Vector3.ZERO
-					var st_f := ((v_f + om.cross(home)) * duty * T).limit_length(stride * 1.2)
+					var o_f := _omega + _alpha * (rem + 0.3 * duty * T)
+					if o_f * _omega < 0.0: o_f = 0.0
+					o_f = clampf(o_f, -w_cap, w_cap)
+					var st_f := ((v_f + Vector3(0, o_f, 0).cross(home)) * duty * T).limit_length(stride * 1.2)
 					var to_new: Vector3 = fut * (home + (st_f * 0.5 if moving else Vector3.ZERO))
 					var g := 1.0 if L.sw_t < 0.5 else 1.0 - smoothstep(0.5, 0.8, L.sw_t)
 					L.sw_to = L.sw_to.lerp(to_new, g) if L.sw_t > delta / L.sw_dur * 1.5 else to_new

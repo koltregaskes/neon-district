@@ -124,7 +124,7 @@ func _slam(tk: float, time: float) -> Dictionary:
 	o["body_pos"] = (A_pos * rear).lerp(S_pos, kb) * (1.0 - back) + Vector3(0, -0.05 * sink, 0) + Vector3(sin(time * 41.0), 0, 0) * 0.005 * hold
 	o["body_rot"] = (A_rot * rear).lerp(S_rot, kb) * (1.0 - back) + Vector3(0.03 * sink, 0, 0)
 	o["head"] = Vector2(0, 0.25 * rear * (1.0 - kb) - 0.2 * kb * (1.0 - back))
-	var ka := sm(44.0, 64.0, tk)                                  # the arms come down a beat behind the body
+	var ka := sm(44.0, 70.0, tk)                                  # the arms come down a beat behind the body
 	var jl: Vector4 = (KL["guard"] as Vector4).lerp(KL["slam_up"], rear).lerp(KL["slam_dn"], ka)
 	var jr: Vector4 = (KR["guard"] as Vector4).lerp(KR["slam_up"], rear).lerp(KR["slam_dn"], ka)
 	o["arms"] = {"w": sm(0.0, 16.0, tk) * (1.0 - sm(84.0, 126.0, tk)), "l": jl, "r": jr}

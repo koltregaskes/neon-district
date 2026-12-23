@@ -434,6 +434,8 @@ def body_record(mid, spec):
     in the rest pose and the actor's local frame (Godot axes); the gameplay numbers come from spec."""
     out = {"id": mid, "contract": 1}
     for k in ("radius", "height", "mass", "max_speed", "turn_rate"): out[k] = spec[k]
+    # what the machine can still do when crippled (fractions of the figures above); a hint for the simulation
+    if "degraded" in spec: out["degraded"] = spec["degraded"]
     out["parts"] = {}
     for g, ps in spec["parts"].items():
         assert g in RIG["groups"], f"body spec names unknown part {g}"

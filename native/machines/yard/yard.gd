@@ -398,6 +398,11 @@ func _measure(n: String, start := 0, count := -1, b_in: MachineBody = null, chec
 						r["pop_lin"] = la; r["pop_lin_part"] = b.names[i]; r["pop_lin_frame"] = fi
 					if trace and (la > FLOOR["pop_lin_acc"] or aa > FLOOR["pop_ang_acc"]) and r["frames"] < 100000:
 						print("YARD   pop %s f=%d %s lin=%.0f ang=%.0f" % [n, fi, b.names[i], la, aa])
+						var pn: String = b.names[i]
+						if pn.begins_with("leg_"):
+							for L in b.legs:
+								if pn.begins_with("leg_" + L.id):
+									print("YARD     leg %s swing=%s t=%.2f dur=%.2f rpos=%s th=%.2f d1=%.2f rel=%.2f" % [L.id, L.swing, L.sw_t, L.sw_dur, L.rpos, L.th, L.d1, L.rel])
 			w1 = ws; v1 = vs
 		else:
 			w1 = []; v1 = []
