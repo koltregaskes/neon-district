@@ -9,6 +9,11 @@ extends Node3D
 
 @export var encounter_path: String = "res://play/dev/encounters/toy.encounter.json"
 @export var seed_value: int = 1
+var hit_actor: int = -2           # the machine last hit: it alone trembles while the world is held
+var hit_dir: Vector3 = Vector3.ZERO
+var was_frozen: bool = false
+var hs_vibrate: float = 0.0
+var hs_kick: float = 0.0
 var real_dt := 0.0
 
 var data: SimData
@@ -164,6 +169,12 @@ func _physics_process(_delta: float) -> void:
 	var fresh := frame.buttons & ~probe_prev_buttons
 	probe_prev_buttons = frame.buttons
 	sim.step(frame)
+	if hs_vibrate == 0.0:
+		hs_vibrate = data.tf("feel.hitstop.vibrate_m"); hs_kick = data.tf("feel.hitstop.release_kick")
+	var frozen := sim.hitstop > 0
+	if was_frozen and not frozen:
+		rig.add_kick(-hit_dir, hs_kick)      # the camera is thrown the way the shot went as the world lets go
+	was_frozen = frozen
 	if probe_press_pf < 0 and sim.hitstop == 0:
 		if (fresh & PD.B_DODGE) != 0 and sim.player.state == PD.ST_DODGE and sim.player.state_t <= 1:
 			probe_press_pf = Engine.get_physics_frames(); probe_kind = "dodge"
@@ -204,10 +215,14 @@ func _dispatch() -> void:
 				intensity = 1.0
 			PD.EV_HIT:
 				_body_event(actor, "hit", pname, pos, dir, f * 0.02, "")
+				hit_actor = actor; hit_dir = dir
+				bus.send(&"light", pos, clampf(f / 40.0, 0.2, 1.0), actor, &"spark", 50)
 				if iv == 1: rig.add_trauma(data.tf("feel.trauma.glance"))
 				intensity = clampf(f / 60.0, 0.1, 1.0)
 			PD.EV_BREAK:
 				_body_event(actor, "detach", pname, pos, dir, f, "")
+				hit_actor = actor; hit_dir = dir
+				bus.send(&"light", pos, 2.0, actor, &"spark", 80)
 				rig.add_trauma(data.tf("feel.trauma.part_break"))
 				hud.impact_flash = 1.0
 				intensity = 1.0
@@ -215,6 +230,8 @@ func _dispatch() -> void:
 				if actor >= 0:
 					_body_event(actor, "die", "", pos, dir, f, "")
 					rig.add_trauma(data.tf("feel.trauma.kill"))
+					hit_actor = actor; hit_dir = dir
+					bus.send(&"light", pos, 3.0, actor, &"blast", 160)
 					hud.impact_flash = 1.0
 				else:
 					_body_event(-1, "die", "", pos, dir, f, "")
@@ -225,6 +242,7 @@ func _dispatch() -> void:
 				_body_event(-1, "fire", "", pos, dir, mode.recoil, "muzzle")
 				rig.add_trauma(mode.trauma)
 				rig.add_kick(dir, mode.recoil)
+				bus.send(&"light", pos, mode.flash, -1, &"muzzle", 34)
 				intensity = mode.flash / 3.0
 			PD.EV_STRIKE:
 				var ad: SimData.ActionDef = sim.machines[actor].def.actions[iv]
@@ -240,6 +258,7 @@ func _dispatch() -> void:
 				rig.add_trauma(data.tf("feel.trauma.explosion") * clampf(1.4 - (pos - sim.player.pos).length() / 20.0, 0.2, 1.0))
 				hud.impact_flash = 1.0
 				intensity = 1.0
+				bus.send(&"light", pos, 4.0, actor, &"blast", 220)
 			PD.EV_DODGE:
 				rig.add_trauma(data.tf("feel.trauma.dodge"))
 			PD.EV_OUTCOME:
@@ -344,6 +363,11 @@ func _process(delta: float) -> void:
 		_fill_state(body_state[i], a, prev_pos[i].lerp(a.pos, alpha), lerp_angle(prev_yaw[i], a.yaw, alpha), alpha)
 		b.call("present", body_state[i], body_events[i], vis_delta)
 		body_events[i].clear()
+		if i == hit_actor and sim.hitstop > 0:
+			# only the picture trembles, side to side, dying away as the hold runs out; the hit shapes never move
+			var env := float(sim.hitstop) / float(maxi(1, sim.c_hs_max))
+			var side := Vector3(hit_dir.z, 0, -hit_dir.x)
+			(b as Node3D).position += side * (hs_vibrate * env * (1.0 if (frames_done & 1) == 0 else -1.0))
 	var aim := p.aim
 	if replay == null and bot == null:
 		aim = reader.aim_world

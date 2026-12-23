@@ -31,3 +31,15 @@ no longer chain), so the same seed plays out differently: after, the dodge is at
 Still weak, seen in `break_sheet_after.jpg` frames 337 and 338: the chassis goes white for two frames when it is hit
 again. Ordinary hits were cut to one frame after this capture; not yet seen. The lurch on losing a leg is in the code
 and I could not pick it out in stills; it needs judging in motion.
+
+Added from the fifth capture (`break_sheet_after.jpg` and `half_speed_break_after.mp4` are now from it):
+
+| Item | Value | Source |
+|---|---|---|
+| Ordinary hit flash on a part | 1 drawn frame (was 2); seen on the chassis at frame 337 only | `break_sheet_after.jpg` |
+| Struck machine trembles while held | 0.07 m side to side, dying away over the hold; picture only, hit shapes still | `tuning.json`, `hitstop.vibrate_m` |
+| Camera thrown along the shot as the hold ends | 0.8 | `tuning.json`, `hitstop.release_kick` |
+| Camera shake | rotation only (pitch 0.9 degrees, roll 1.1 degrees), no sideways slide | `tuning.json`, `camera.shake_*` |
+| Light events on the bus in 400 frames | 48 | `native/out/play/after5/events.json`, `bus_counts` (not committed) |
+
+Still weak: frames 329 and 330 show the whole floor a shade lighter at the break; cause not yet found.

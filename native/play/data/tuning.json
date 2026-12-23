@@ -83,7 +83,7 @@
     }
   ],
   "feel": {
-    "hitstop": {"part_break": 3, "kill": 5, "player_hurt": 5, "explosion": 5, "max": 5, "gap": 8},
+    "hitstop": {"part_break": 3, "kill": 5, "player_hurt": 5, "explosion": 5, "max": 5, "gap": 8, "vibrate_m": 0.07, "release_kick": 0.8},
     "impact_frame_ticks": 2,
     "trauma": {"part_break": 0.32, "kill": 0.55, "player_hurt": 0.6, "explosion": 0.8, "strike_near": 0.25, "dodge": 0.05, "glance": 0.01},
     "telegraph": {"min_warning": 24, "flash_ticks": 5}
@@ -93,7 +93,7 @@
     "lead_frac": 0.24, "lead_max": 4.5,
     "follow_halflife_s": 0.10, "lead_halflife_s": 0.16,
     "trauma_decay_per_s": 1.5, "shake_power": 2.0,
-    "shake_offset": 0.45, "shake_pitch_deg": 0.7, "shake_roll_deg": 1.1, "shake_freq_hz": 19.0,
+    "shake_offset": 0.0, "shake_pitch_deg": 0.9, "shake_roll_deg": 1.1, "shake_freq_hz": 19.0,
     "recoil_kick": 0.16, "recoil_return_halflife_s": 0.06,
     "cutout_radius_px_frac": 0.13
   },

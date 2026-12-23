@@ -54,3 +54,10 @@ R or X, weapons on 1 2 3 or Y.
 - Bodies follow the body contract: the game calls `present(state, events, delta)` once a rendered frame and
   the body only shows what it is told.
 - The damage zone of an attack is the zone that was drawn while it wound up.
+
+## Light events
+
+Every shot, hit, part break, kill and blast also sends a `light` event on the bus so the scene can be lit by the
+fight: `pos` is where, `intensity` is relative brightness (a rivet shot is about 0.7, a blast 4), `part` names the
+kind (`muzzle`, `spark`, `blast`) and `detail` is how long it lasts in milliseconds. The rig's own lights in
+`view/fx.gd` are a stand-in for whatever renders these in the shipped scene.
