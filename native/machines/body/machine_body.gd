@@ -462,7 +462,7 @@ func _gait(delta: float, cont: bool, v_loc: Vector3, act: Dictionary) -> void:
 	var budget: float = lerpf(cfg["stroke_max"], cfg["stroke_turn"], rot_part)
 	if tripod: budget = minf(budget, cfg["stroke"])
 	T = minf(T, budget / maxf(plan * duty, 0.01))
-	T = clampf(T, 0.9 if tripod else cfg["t_floor"], cfg["t_max"])
+	T = clampf(T, 1.12 if tripod else cfg["t_floor"], cfg["t_max"])
 	var swing_frac := 1.0 - duty
 	var moving := eff > 0.06
 	if cont and moving and not _was_moving:
