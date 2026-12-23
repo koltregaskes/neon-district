@@ -57,7 +57,7 @@ class Chain:
 	# leg
 	var home: Vector3; var ank_h: float; var off_walk: float; var off_trot: float; var diag: Chain
 	var plant: Vector3; var plant_yaw: float
-	var swing: bool; var sw_t: float; var sw_dur := 0.3; var sw_y0: float
+	var swing: bool; var sw_t: float; var sw_dur := 0.3; var sw_y0: float; var limp_t := 9.0; var use_prev := 2
 	var sw_from: Vector3; var sw_from_yaw: float; var sw_to: Vector3; var sw_to_yaw: float
 	var done: bool; var pos: Vector3; var rpos: Vector3; var yaw: float
 	var contact := true; var drag: bool; var gone: bool; var use := 2
@@ -491,18 +491,24 @@ func _gait(delta: float, cont: bool, v_loc: Vector3, act: Dictionary) -> void:
 		var home := L.home
 		L.drag = false; L.gone = false
 		if L.use == 0:
-			L.contact = false; L.swing = false; L.gone = true; L.act = false
+			L.contact = false; L.swing = false; L.gone = true; L.act = false; L.use_prev = 0
 			continue
 		if L.use == 1:
 			# limp: the foot drags behind its home, never bears weight
 			var want_d: Vector3 = root * (home - Vector3(v_loc.x, 0, v_loc.z).limit_length(1.0) * 0.28)
-			if not cont: L.plant = want_d
-			else: L.plant = L.plant.lerp(want_d, 1.0 - exp(-delta * 3.2))
+			if not cont:
+				L.plant = want_d; L.limp_t = 9.0
+			else:
+				# the leg goes slack over a moment; it does not snap to a drag
+				if L.contact and not L.swing and L.limp_t > 8.0 and L.use_prev == 2: L.limp_t = 0.0
+				L.limp_t += delta
+				L.plant = L.plant.lerp(want_d, 1.0 - exp(-delta * 3.2 * smoothstep(0.0, 0.6, L.limp_t)))
 			L.plant.y = 0.0
 			L.plant_yaw = lerp_angle(L.plant_yaw, _facing, 1.0 - exp(-delta * 2.0)) if cont else _facing
 			L.pos = L.plant; L.yaw = L.plant_yaw; L.contact = true; L.drag = true; L.swing = false; L.act = false
-			L.rpos = _root_inv * L.pos
+			L.rpos = _root_inv * L.pos; L.use_prev = 1
 			k += 1; continue
+		L.use_prev = 2
 		var off: float
 		if tripod:
 			off = float(k) / maxf(1.0, float(n_live))
@@ -582,7 +588,7 @@ func _gait(delta: float, cont: bool, v_loc: Vector3, act: Dictionary) -> void:
 						# ...but never longer than its turn in the cycle, and a late foot makes up a little time, so that
 						# lateness dies away instead of being handed from pair to pair
 						var sched: float = swing_frac * T
-						var d_min: float = maxf(0.27, minf(sqrt(5.77 * d_est / 80.0), sched * 0.85))
+						var d_min: float = maxf(0.28, minf(sqrt(5.77 * d_est / 72.0), sched * 0.88))
 						L.sw_dur = maxf(d_min, (swing_frac - phi) * T) if window else maxf(d_min, minf(sched * 0.8, 0.4))
 						L.sw_from = L.plant; L.sw_from_yaw = L.plant_yaw
 						L.sw_to = L.plant; L.sw_to_yaw = L.plant_yaw
