@@ -34,6 +34,7 @@ class Foot:
 	var cyaw := 0.0
 	var contact := Vector3.ZERO # world point that carries the weight (heel, toe or under the ankle)
 	var clearance := 0.0        # lowest sole point above the ground
+	var dash_rel := Vector3.ZERO # where the foot was, relative to the actor, when a dash began
 
 const SIDE := ["l", "r"]
 var R := {}
@@ -76,6 +77,8 @@ var prev_pos := Vector3.ZERO
 var prev_vel := Vector3.ZERO
 var acc := Vector3.ZERO
 var hips_yaw := 0.0
+var dash_on := false
+var lean_s := Vector3.ZERO
 var hips_yaw_v := 0.0
 var torso_yaw := 0.0
 var torso_yaw_v := 0.0
@@ -610,11 +613,37 @@ func solve(st: Dictionary, events: Array, dt: float) -> void:
 		base_y_v = 0.0
 		rec = 0.0; rec_v = 0.0; recb = 0.0; recb_v = 0.0
 		drop = 0.0
-	elif not use_clip:
-		_step_feet(pos, vh, speed, hyaw_t, dt)
+	# a dash covers ground far faster than legs can step: both feet leave the ground and travel with the body,
+	# one leading and one trailing, and come down as the dash ends
+	var dash := String(st.get("action", "idle")) == "dodge" and String(st.get("action_phase", "")) == "active" and speed > 6.0
+	var dash_t: float = clampf(st.get("action_t", 0.0), 0.0, 1.0)
+	if dash:
+		var dw := _width(vdir, hyaw_t)
+		var lead := 0 if vdir.dot(_yawb(hyaw_t) * Vector3.RIGHT) >= -0.01 else 1
+		for i in 2:
+			var f: Foot = feet[i]
+			var sx := 1.0 if i == 0 else -1.0
+			var pose := _yawb(hyaw_t) * Vector3(sx * dw, 0.0, 0.0) + vdir * (0.2 if i == lead else -0.24)
+			if cold:
+				f.dash_rel = pose
+				f.cyaw = hyaw_t
+			elif not dash_on:
+				f.dash_rel = _h(f.ankle - prev_pos)
+			var rel := f.dash_rel.lerp(pose, _sm(dash_t / 0.4))
+			var gp := pos + rel
+			_land(f, Vector3(gp.x, _gh(gp.x, gp.z, pos.y) + ankle_h, gp.z), f.cyaw)
+			f.a = 0.5
+		dash_on = true
+	else:
+		dash_on = false
+		if not cold and not use_clip:
+			_step_feet(pos, vh, speed, hyaw_t, dt)
 	if not use_clip:
 		for i in 2:
 			_pose_foot(i, feet[i], vdir, pos.y)
+	if dash:
+		for f in feet:
+			f.ankle.y += 0.014 + 0.07 * sin(PI * dash_t)
 
 	# ---- pelvis
 	var by_t := 0.0
@@ -672,6 +701,9 @@ func solve(st: Dictionary, events: Array, dt: float) -> void:
 	var lmax := deg_to_rad(float(g["lean_max"]))
 	if lean_w.length() > lmax:
 		lean_w = lean_w.normalized() * lmax
+	# the lean builds over a few frames, never in one (a dash starts at full speed in a single tick)
+	lean_s = lean_w if cold else lean_s.lerp(lean_w, 1.0 - exp(-14.0 * dt))
+	lean_w = lean_s
 	var lp := _yawb(-hips_yaw) * lean_w
 	var Bh := _yawb(hips_yaw)
 	var Bp := _yawb(hips_yaw + yaw_osc) * Basis(Vector3.RIGHT, lp.z * 0.35) * Basis(Vector3.BACK, roll_g - lp.x * 0.35 + 0.012 * shift)
@@ -888,7 +920,7 @@ func solve(st: Dictionary, events: Array, dt: float) -> void:
 		var mid := hip.lerp(f.ankle, 0.5)
 		info["knee_%s" % s] = rad_to_deg((kn - hip).angle_to(f.ankle - kn)) * signf((kn - mid).dot(fwd) + 1e-9)
 		info["leg_err_%s" % s] = (kn + bl * shin[i] - f.ankle).length()
-		info["planted_%s" % s] = f.planted
+		info["planted_%s" % s] = f.planted and not dash_on
 		info["contact_%s" % s] = f.contact
 		info["clear_%s" % s] = f.clearance
 		info["foot_pitch_%s" % s] = rad_to_deg(f.pitch)

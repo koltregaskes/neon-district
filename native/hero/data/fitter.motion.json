@@ -175,9 +175,9 @@
    ],
    "recoil": {
     "kick": 0.035,
-    "rise": 2.4,
+    "rise": 1.5,
     "twist": 1.5,
-    "pitch": 1.2,
+    "pitch": 0.9,
     "k": 150,
     "c": 11,
     "body_k": 70,
