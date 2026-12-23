@@ -91,6 +91,20 @@ func _ram(tk: float) -> Dictionary:
 	o["body_rot"] = (A_rot * back).lerp(S_rot, drive) * (1.0 - ret)
 	o["head"] = Vector2(0.0, -0.3) * back * (1.0 - ret)
 	o["arms"] = {"w": sm(0.0, 16.0, tk) * (1.0 - ret), "l": KL["carry"], "r": KR["carry"]}
+	# the charge is a bound: the front feet come off as it rears, the rear pair throw it forward and follow, and all
+	# four are carried with the body until it stops, so no foot is ever dragged along the ground
+	if tk > 38.0 and tk < 66.0:
+		var feet := {}
+		for L in legs:
+			var front: bool = L.home.z > 0.0
+			# every foot is riding with the body before the lunge starts: the rear pair leave last and barely lift
+			var w := sm(38.0, 48.0, tk) if front else sm(44.0, 50.0, tk)
+			var down := 1.0 - sm(58.0, 66.0, tk)
+			var up := (0.13 * sm(38.0, 50.0, tk) if front else 0.015 + 0.20 * sm(50.0, 57.0, tk)) * down + 0.02
+			var tuck := sm(50.0, 57.0, tk) * down
+			var p := Vector3(L.home.x * (1.0 - 0.08 * tuck), up, L.home.z * (1.0 + (0.12 if front else -0.16) * tuck))
+			feet[L.id] = {"pos": p, "w": w, "land": false}
+		o["feet"] = feet
 	return o
 
 func _parked(k: float, shake: float) -> Dictionary:

@@ -57,7 +57,7 @@ class Chain:
 	# leg
 	var home: Vector3; var ank_h: float; var off_walk: float; var off_trot: float; var diag: Chain
 	var plant: Vector3; var plant_yaw: float
-	var swing: bool; var sw_t: float; var sw_dur := 0.3; var sw_y0: float; var limp_t := 9.0; var use_prev := 2; var sw_tv := Vector3.ZERO
+	var swing: bool; var sw_t: float; var sw_dur := 0.3; var sw_y0: float; var limp_t := 9.0; var use_prev := 2; var sw_tv := Vector3.ZERO; var sw_hold := false
 	var sw_from: Vector3; var sw_from_yaw: float; var sw_to: Vector3; var sw_to_yaw: float
 	var done: bool; var pos: Vector3; var rpos: Vector3; var yaw: float
 	var contact := true; var drag: bool; var gone: bool; var use := 2
@@ -546,7 +546,7 @@ func _gait(delta: float, cont: bool, v_loc: Vector3, act: Dictionary) -> void:
 			if L.pos.y > 0.002:
 				L.swing = true; L.sw_t = 0.0; L.sw_dur = 0.3; L.sw_y0 = L.pos.y
 				L.sw_from = Vector3(L.pos.x, 0.0, L.pos.z); L.sw_from_yaw = L.yaw
-				L.sw_to = root * home; L.sw_to_yaw = _facing
+				L.sw_to = root * home; L.sw_to_yaw = _facing; L.sw_hold = true
 		# velocity of the ground under this foot, in root space
 		var gv := v_loc + om.cross(home)
 		var stroke := gv * duty * T
@@ -586,7 +586,7 @@ func _gait(delta: float, cont: bool, v_loc: Vector3, act: Dictionary) -> void:
 					var window: bool = phi < swing_frac and not L.done
 					if (window and need) or urgent:
 						n_stance -= 1
-						L.swing = true; L.sw_t = 0.0; L.done = true; L.sw_y0 = 0.0
+						L.swing = true; L.sw_t = 0.0; L.done = true; L.sw_y0 = 0.0; L.sw_hold = false
 						# a swing is never so hurried that the foot is thrown: its time grows with the ground it must cover
 						var d_est: float = el + stride * 0.5 + plan * 0.3
 						# ...but never longer than its turn in the cycle, and a late foot makes up a little time, so that
@@ -598,7 +598,7 @@ func _gait(delta: float, cont: bool, v_loc: Vector3, act: Dictionary) -> void:
 						L.sw_to = L.plant; L.sw_to_yaw = L.plant_yaw
 			if L.swing:
 				L.sw_t += delta / L.sw_dur
-				if L.sw_t < 0.8:
+				if L.sw_t < 0.8 and not L.sw_hold:
 					# keep re-planning the landing until late in the swing
 					var rem: float = (1.0 - L.sw_t) * L.sw_dur
 					# where the machine will be when this foot lands, and how fast it will be going by then

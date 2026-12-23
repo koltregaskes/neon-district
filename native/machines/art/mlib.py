@@ -436,6 +436,7 @@ def body_record(mid, spec):
     for k in ("radius", "height", "mass", "max_speed", "turn_rate"): out[k] = spec[k]
     # what the machine can still do when crippled (fractions of the figures above); a hint for the simulation
     if "degraded" in spec: out["degraded"] = spec["degraded"]
+    if "gaits" in spec: out["gaits"] = spec["gaits"]
     out["parts"] = {}
     for g, ps in spec["parts"].items():
         assert g in RIG["groups"], f"body spec names unknown part {g}"

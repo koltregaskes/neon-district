@@ -68,7 +68,13 @@ func act(name: String, v_local := Vector3.ZERO) -> YardSeq:
 	var a: Dictionary = body["actions"][name]
 	for ph in [[&"windup", int(a["windup_ticks"])], [&"active", int(a["active_ticks"])], [&"recover", int(a["recover_ticks"])]]:
 		for i in ph[1]:
-			_step(v_local, 0.0)
+			# a lunge is driven the way a fight drives it: full speed for the active ticks, nothing either side
+			var lunge := float(a.get("lunge_speed", 0.0))
+			if lunge > 0.0:
+				vel = Basis(Vector3.UP, facing) * Vector3(0, 0, lunge) if ph[0] == &"active" else Vector3.ZERO
+				_step(vel * Basis(Vector3.UP, facing), 0.0)
+			else:
+				_step(v_local, 0.0)
 			_emit(StringName(name), ph[0], float(i) / float(maxi(1, ph[1] - 1)) if ph[1] > 1 else 1.0)
 	return self
 

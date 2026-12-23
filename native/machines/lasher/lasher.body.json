@@ -12,6 +12,19 @@
    "turn_rate": 0.45
   }
  },
+ "gaits": {
+  "walk": {
+   "max_speed": 2.4,
+   "turn_rate": 1.1
+  },
+  "bound": {
+   "max_speed": 12.0,
+   "turn_rate": 0.0,
+   "min_distance": 2.4,
+   "windup_ticks": 50,
+   "action": "ram"
+  }
+ },
  "parts": {
   "body": {
    "hp": 420,
@@ -192,7 +205,8 @@
    "active_ticks": 16,
    "recover_ticks": 50,
    "reach": 2.2,
-   "arc_deg": 40
+   "arc_deg": 40,
+   "lunge_speed": 12.0
   },
   "stagger": {
    "windup_ticks": 0,

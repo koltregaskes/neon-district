@@ -622,6 +622,9 @@ LEGSHAPE = lambda g: {"hp": 140, "armour": 0.35, "weak": False, "shape": "capsul
 BODY = {
     "radius": 1.25, "height": 1.95, "mass": 900.0, "max_speed": 2.4, "turn_rate": 1.1,
     "degraded": {"leg_lost": {"max_speed": 0.35, "turn_rate": 0.45}},
+    # what the legs can do without a foot sliding; a fight picks its speeds inside one of these
+    "gaits": {"walk": {"max_speed": 2.4, "turn_rate": 1.1},
+              "bound": {"max_speed": 12.0, "turn_rate": 0.0, "min_distance": 2.4, "windup_ticks": 50, "action": "ram"}},
     "parts": {
         "body": {"hp": 420, "armour": 0.6, "weak": False},
         "pack": {"hp": 110, "armour": 0.15, "weak": True},
@@ -633,7 +636,7 @@ BODY = {
     "actions": {
         "lance": {"windup_ticks": 38, "active_ticks": 10, "recover_ticks": 44, "reach": 3.1, "arc_deg": 36},
         "slam": {"windup_ticks": 54, "active_ticks": 10, "recover_ticks": 64, "reach": 2.6, "arc_deg": 130},
-        "ram": {"windup_ticks": 50, "active_ticks": 16, "recover_ticks": 50, "reach": 2.2, "arc_deg": 40},
+        "ram": {"windup_ticks": 50, "active_ticks": 16, "recover_ticks": 50, "reach": 2.2, "arc_deg": 40, "lunge_speed": 12.0},
         # one-phase actions: the phase is "active" and its progress runs from 0 to 1 once
         "stagger": {"windup_ticks": 0, "active_ticks": 50, "recover_ticks": 0, "reach": 0.0, "arc_deg": 0},
         "spawn": {"windup_ticks": 0, "active_ticks": 64, "recover_ticks": 0, "reach": 0.0, "arc_deg": 0},
