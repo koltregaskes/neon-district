@@ -40,7 +40,7 @@ if __name__ == "__main__":
     for p in args:
         m = measure(p)
         if "--band" in sys.argv:
-            f = band_check(m, json.load(open(bandfile))["play_camera"])
+            f = band_check(m, json.load(open(bandfile))["play_camera_trailer"])
             print(p.split("/")[-1], "BAND ok" if not f else "BAND FAILED: " + "; ".join(f)); bad |= bool(f); continue
         line = "%s mean=%.3f p5=%.3f near_black=%.3f edge=%.3f" % (p.split("/")[-1], m["mean"], m["p5"], m["near_black"], m["edge"])
         if "--floor" in sys.argv:

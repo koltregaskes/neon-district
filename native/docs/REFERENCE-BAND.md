@@ -31,7 +31,7 @@ Columns: luminance mean, median, 5th and 95th percentile (0 to 1, Rec.709 on dis
 - Fine detail is high wherever the game is played: edge share 0.19 to 0.38.
 - Menus and close-ups are darker still and are left out of the band.
 
-## The band (floor for our play camera, read-only once written)
+## Band from the four play-camera screenshots (superseded by the trailer band below)
 
 Stored in `reference_band.json` and enforced by `tools/lookcheck.py --band <still>`, measured with rain off.
 
@@ -49,3 +49,31 @@ Stored in `reference_band.json` and enforced by `tools/lookcheck.py --band <stil
 
 - Four play-camera stills is a small sample, and store screenshots are chosen to sell. The band will be redone from gameplay frames of the official trailer when its host can be reached.
 - The share of a frame lit by small practical lights against ambient is not measured yet; no reliable way to separate the two from a still has been built.
+
+## Band from the official trailer (the floor)
+
+Official launch trailer, 1920x1080 stream, one frame every half second scaled to 1280x720; 42 frames at the play camera without title text, chosen by eye from a contact sheet. Band is the 10th to 90th percentile across those frames. JPEG-extracted video frames are softer than stills, so edge share reads lower than on screenshots.
+
+| Measure | 10th percentile | 90th percentile |
+|---|---|---|
+| mean | 0.245 | 0.373 |
+| median | 0.190 | 0.368 |
+| p5 | 0.069 | 0.162 |
+| p95 | 0.555 | 0.803 |
+| dark | 0.000 | 0.000 |
+| bright | 0.006 | 0.052 |
+| edge | 0.089 | 0.213 |
+| sat_shadow | 0.188 | 0.541 |
+| sat_mid | 0.259 | 0.462 |
+| sat_high | 0.152 | 0.378 |
+
+`tools/lookcheck.py --band <still>` now checks against this band; the four-screenshot band above is kept for the record. Measure our frames from the 2560x1440 render with rain off.
+
+What the trailer adds to the screenshots:
+
+- In motion the game is not black. No gameplay frame has a meaningful share of pixels under 0.05, and the darkest five per cent sits around 0.07 to 0.16: haze lifts the blacks, and the haze is coloured.
+- The middle of the range is where the picture lives (median about 0.19 to 0.37), with only one to five per cent of pixels above 0.8. Bright things are small: lamps, screens, muzzle flashes, explosions.
+- Surfaces are cool grey and wet with a broad pale sheen; colour comes from light, usually one hue per area with one opposing accent.
+- Characters are small in frame, roughly a tenth of its height or less, and are found by rim light and their own lamps.
+
+Selection of the 42 frames was done by eye by the maker of this note; a second person choosing would shift the band slightly.
