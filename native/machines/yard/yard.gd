@@ -446,6 +446,8 @@ func _check_wreck(n: String, b: MachineBody) -> Dictionary:
 		await get_tree().physics_frame
 	for rb: RigidBody3D in bodies:
 		out["max_speed"] = maxf(out["max_speed"], rb.linear_velocity.length())
+		if OS.get_environment("YARD_TRACE") != "" and rb.linear_velocity.length() > 0.05:
+			print("YARD   wreck %s %s v=%.3f w=%.2f y=%.2f damp=%.1f frozen=%s" % [n, rb.name, rb.linear_velocity.length(), rb.angular_velocity.length(), rb.global_position.y, rb.linear_damp, rb.freeze])
 		for cs in rb.get_children():
 			if cs is CollisionShape3D:
 				var sh: BoxShape3D = cs.shape
