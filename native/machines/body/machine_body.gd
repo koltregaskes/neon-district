@@ -39,7 +39,7 @@ var cfg := {
 	"head_w": 24.0,             # head servo stiffness (rad/s)
 	"head_acc": 380.0,          # head servo torque limit (rad/s^2)
 	"head_rate": 7.0,           # head servo top speed (rad/s)
-	"lamp_spill": 0.045,        # how much a lamp lights the machine around it
+	"lamp_spill": 0.09, "lamp_gain": 0.42,        # how much a lamp lights the machine around it
 	"mass": 900.0,
 }
 
@@ -946,7 +946,7 @@ func _lamps(state: Dictionary, _act: Dictionary, time: float, seed_i: int) -> vo
 	var parts: Dictionary = state.get("parts", {})
 	for ln in lamps.keys():
 		var L: Dictionary = lamps[ln]
-		var col: Color = ce[0]; var en: float = ce[1]
+		var col: Color = ce[0]; var en: float = float(ce[1]) * float(cfg["lamp_gain"])
 		var ps = parts.get(group_of[L["i"]], null)
 		if ps != null and float(ps.get("hp", 1.0)) < 0.5:
 			var n := sin(time * 47.0 + float(L["i"])) * sin(time * 29.0)

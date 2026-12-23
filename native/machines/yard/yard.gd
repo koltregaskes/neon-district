@@ -135,10 +135,10 @@ func _stage() -> void:
 	moon.light_color = Color(0.45, 0.6, 0.9); moon.light_energy = 0.35; moon.shadow_enabled = false
 	_spot(Vector3(-26, 22, -18), Color(0.72, 0.85, 1.0), 14.0, true)
 	_spot(Vector3(24, 20, -30), Color(1.0, 0.82, 0.62), 9.0, false)
-	var cols := [Color(1.0, 0.2, 0.55), Color(0.1, 0.85, 1.0), Color(1.0, 0.55, 0.12), Color(0.3, 1.0, 0.6)]
+	var cols := [Color(1.0, 0.2, 0.55), Color(0.55, 0.8, 1.0), Color(1.0, 0.6, 0.25), Color(0.75, 0.85, 1.0)]
 	for i in range(-5, 6):
 		var o := OmniLight3D.new()
-		o.light_color = cols[posmod(i, 4)]; o.light_energy = 2.6; o.omni_range = 11.0; o.omni_attenuation = 1.4
+		o.light_color = cols[posmod(i, 4)]; o.light_energy = 1.3; o.omni_range = 11.0; o.omni_attenuation = 1.4
 		o.position = Vector3(-7.5 if (i % 2 == 0) else 7.5, 2.6, i * 7.0)
 		add_child(o)
 	cam = Camera3D.new()

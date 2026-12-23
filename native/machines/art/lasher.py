@@ -543,6 +543,12 @@ mark("beacon_socket", BEACON, pack)
 RIG["head"] = {"yaw": "head_yaw", "pitch": "head_pitch", "eye": "eye_socket"}
 
 leg_meshes = [build_hip(), build_upper(), build_lower(), build_foot()]
+# seen from the game camera a limb is its width across the pin: the frames are built broad so that each leg
+# reads as one bold stroke at playing size (pins and rams lie on the centre plane, so nothing moves)
+xf(leg_meshes[0], Matrix.Diagonal((1.0, 1.3, 1.0, 1.0)))
+xf(leg_meshes[1], Matrix.Diagonal((1.0, 1.6, 1.0, 1.0)))
+xf(leg_meshes[2], Matrix.Diagonal((1.0, 1.6, 1.0, 1.0)))
+xf(leg_meshes[3], Matrix.Diagonal((1.0, 1.35, 1.0, 1.0)))
 k_cyl, k_rod, k_info, k_a, k_b = knee_ram()
 SOLE = Vector((ANK.x, 0, GROUND))
 for key, ((hx, hy), ang) in HIPS.items():
@@ -569,6 +575,9 @@ arm_common = [build_shoulder(), build_upper_arm(), build_forearm()]
 e_cyl, e_rod, e_info, e_a, e_b = elbow_ram()
 e_info = {k: (round(v * ARM_S, 5) if isinstance(v, float) else v) for k, v in e_info.items()}
 tools = {"l": build_driver(), "r": build_lance()}
+xf(arm_common[1], Matrix.Diagonal((1.0, 1.55, 1.0, 1.0)))
+xf(arm_common[2], Matrix.Diagonal((1.0, 1.42, 1.0, 1.0)))
+for _t in tools.values(): xf(_t, Matrix.Diagonal((1.0, 1.5, 1.0, 1.0)))
 pilot = xf(cylx(0.027, 0.016, (0.495, 0, 0), segs=10, mat=AMBER), M_AT)
 MA = Tr(SHO[0], SHO[1], SH_Z) @ Rz(-90) @ Matrix.Scale(ARM_S, 4)
 TIPDIR = Vector((math.cos(rad(AF)), 0, -math.sin(rad(AF))))
