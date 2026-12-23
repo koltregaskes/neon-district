@@ -3,7 +3,7 @@ extends MachineBody
 
 func _configure() -> void:
 	machine_id = "lasher"
-	cfg.merge({"stroke": 0.62, "v_ref": 2.4, "t_min": 0.72, "t_max": 1.25, "step_height": 0.19, "mass": 900.0, "trot_speed": 1.3, "body_shift": 0.26}, true)
+	cfg.merge({"stroke": 0.62, "v_ref": 2.4, "t_min": 0.72, "t_max": 1.25, "step_height": 0.17, "mass": 900.0, "trot_speed": 1.3, "body_shift": 0.26}, true)
 
 # Arm key poses in joint space (degrees from rest: yaw, upper, elbow, tool). Any blend of these is inside
 # the joint limits, so the arms can never be asked for a pose the rams cannot make.
@@ -78,12 +78,12 @@ func _lance(state: Dictionary, tk: float, time: float) -> Dictionary:
 	## reaches full stretch inside the active window.
 	var aim: Vector3 = _root_inv * (state.get("aim", global_transform * Vector3(0, 1, 3)) as Vector3)
 	var ay := clampf(atan2(aim.x, aim.z), -0.5, 0.5)
-	var coil := sm(0.0, 26.0, tk)
-	var lb := sm(24.0, 45.0, tk)                                  # the body goes first
-	var la := sm(29.0, 45.0, tk)                                  # the arm follows through it
+	var coil := sm(0.0, 22.0, tk)
+	var lb := sm(22.0, 45.0, tk)                                  # the body goes first
+	var la := sm(25.0, 45.0, tk)                                  # the arm follows through it
 	var ov := sin(PI * clampf((tk - 41.0) / 14.0, 0.0, 1.0)); ov = ov * ov * 0.06
 	var back := sm(54.0, 90.0, tk)
-	var hold := sm(12.0, 24.0, tk) * (1.0 - sm(24.0, 29.0, tk))
+	var hold := sm(10.0, 20.0, tk) * (1.0 - sm(21.0, 26.0, tk))
 	var A_pos := Vector3(0.05, -0.10, -0.26); var A_rot := Vector3(-0.07, -0.10 + ay * 0.5, 0.03)
 	var S_pos := Vector3(-0.03, -0.06, 0.38); var S_rot := Vector3(0.08, 0.08 + ay * 0.5, -0.02)
 	var o := {}

@@ -25,7 +25,7 @@ var cfg := {
 	"stroke": 0.62,             # the stance stroke the legs are comfortable with (metres)
 	"v_ref": 2.4,               # speed at which the cadence tops out
 	"t_min": 0.72, "t_max": 1.25,
-	"duty_walk": 0.78, "duty_trot": 0.50,
+	"duty_walk": 0.72, "duty_trot": 0.50,
 	"trot_speed": 1.7,          # speed at which the walk has fully become a trot
 	"step_height": 0.20,
 	"idle_tol": 0.07,           # a foot further than this from home takes a corrective step when idle
@@ -109,6 +109,8 @@ var _head := Vector2.ZERO; var _head_v := Vector2.ZERO; var _head_tp := Vector2.
 var _dead := false
 var _wreck: Node3D
 var _wreck_age := 0.0
+var _wreck_still := 0.0
+var _wreck_frozen := false
 var _debris: Array = []
 var _detached := {}
 var _dmg_sig := -1
@@ -425,7 +427,11 @@ func _gait(delta: float, cont: bool, v_loc: Vector3, act: Dictionary) -> void:
 		eff = maxf(eff, (v_loc + oc).length())
 		plan = maxf(plan, (v_pl + oc).length())
 	plan = maxf(plan, eff)
-	var T := _cycle_time(plan)
+	# cadence looks further ahead still: a machine told to go picks its feet up quickly from the first step
+	var v_cd := v_loc + a_loc * 0.6
+	var cad := plan
+	if v_cd.dot(v_loc) >= 0.0: cad = maxf(cad, minf(v_cd.length(), cfg["v_ref"]))
+	var T := _cycle_time(cad)
 	var duty := _duty(plan)
 	var mix := _gait_mix(plan)
 	var n_live := 0
@@ -439,6 +445,7 @@ func _gait(delta: float, cont: bool, v_loc: Vector3, act: Dictionary) -> void:
 	var moving := eff > 0.06
 	if cont and moving and not _was_moving:
 		_clock = 0.0                # setting off: the first pair lifts now, not when its turn comes round
+		for L in legs: L.done = false
 	_was_moving = moving
 	var tol_p: float = cfg["idle_tol"] if moving else 0.004
 	var tol_y := 0.22 if moving else 0.006
@@ -517,8 +524,14 @@ func _gait(delta: float, cont: bool, v_loc: Vector3, act: Dictionary) -> void:
 			L.sw_y0 = 0.0
 			if moving and phi < swing_frac:
 				L.swing = true; L.sw_t = phi / swing_frac; L.sw_dur = swing_frac * T
-				L.sw_from = root * (home - stroke * 0.5); L.sw_from_yaw = _facing
-				L.sw_to = root * (home + stroke * 0.5); L.sw_to_yaw = _facing
+				# lifted behind where the machine then was, landing ahead of where it will be
+				var el_s: float = L.sw_t * L.sw_dur
+				var rm_s: float = L.sw_dur - el_s
+				var past := Transform3D(Basis(UP, _facing - _omega * el_s), root.origin - root.basis * (v_loc * el_s))
+				var fut0 := Transform3D(Basis(UP, _facing + _omega * rm_s), root.origin + root.basis * (v_loc * rm_s))
+				L.sw_from = past * (home - stroke * 0.5); L.sw_from_yaw = _facing - _omega * el_s
+				L.sw_to = fut0 * (home + stroke * 0.5); L.sw_to_yaw = _facing + _omega * rm_s
+				L.done = true
 			else:
 				var sig := (phi - swing_frac) / duty if moving else 0.5
 				L.swing = false
@@ -538,11 +551,11 @@ func _gait(delta: float, cont: bool, v_loc: Vector3, act: Dictionary) -> void:
 				var urgent: bool = el > maxf(0.25, eff * duty * T * 0.5 + 0.16) or yaw_e > 0.7 or strain > 0.78
 				if not blocked or (urgent and n_stance >= 3):
 					var need: bool = moving or el > tol_p or yaw_e > tol_y
-					var window: bool = phi < swing_frac * 0.6 and not L.done
+					var window: bool = phi < swing_frac and not L.done
 					if (window and need) or urgent:
 						n_stance -= 1
 						L.swing = true; L.sw_t = 0.0; L.done = true; L.sw_y0 = 0.0
-						L.sw_dur = maxf(0.24, (swing_frac - phi) * T) if window else clampf(swing_frac * T * 0.8, 0.26, 0.4)
+						L.sw_dur = maxf(0.27, (swing_frac - phi) * T) if window else clampf(swing_frac * T * 0.8, 0.27, 0.4)
 						L.sw_from = L.plant; L.sw_from_yaw = L.plant_yaw
 						L.sw_to = L.plant; L.sw_to_yaw = L.plant_yaw
 			if L.swing:
@@ -567,7 +580,7 @@ func _gait(delta: float, cont: bool, v_loc: Vector3, act: Dictionary) -> void:
 			var t: float = clampf(L.sw_t, 0.0, 1.0)
 			var s := t * t * t * (t * (6.0 * t - 15.0) + 10.0)          # travel: eased both ends
 			var p: Vector3 = L.sw_from.lerp(L.sw_to, s)
-			var wt := 1.3 * t / (1.3 * t + (1.0 - t))                   # peak a little early: lift, carry, long soft landing
+			var wt := 1.12 * t / (1.12 * t + (1.0 - t))                 # peak a little early: lift, carry, long soft landing
 			var q := wt * (1.0 - wt)
 			var dd: float = (L.sw_to - L.sw_from).length()
 			p.y = 64.0 * q * q * q * cfg["step_height"] * clampf(dd / (stride * 0.6), 0.12, 1.0) + L.sw_y0 * (1.0 - s)
@@ -757,30 +770,34 @@ func _solve_head(state: Dictionary, Binv: Transform3D, delta: float, cont: bool,
 		var rh := maxf(0.2, sqrt(a.x * a.x + a.z * a.z))
 		# the lens sits off the pivot: turn so that the lens axis, not the pivot axis, passes through the aim point
 		want = Vector2(atan2(a.x, a.z) - asin(clampf(eye_off.x / rh, -1.0, 1.0)), atan2(a.y - eye_off.y, rh))
-	# calm: slow survey with saccades (deterministic in time and seed)
+	# calm: a slow survey, glance to glance (a pure function of time and seed, so it needs no history)
 	var ph := float(seed_i % 31)
-	var slot := floorf(time / 1.7 + ph)
-	var h1 := sin(slot * 12.9898 + ph * 78.233) * 43758.5453; h1 = h1 - floorf(h1)
-	var h2 := sin(slot * 39.3468 + ph * 11.135) * 24634.6345; h2 = h2 - floorf(h2)
-	var idle := Vector2((h1 - 0.5) * 1.5, (h2 - 0.6) * 0.3)
+	var st := time / 1.7 + ph
+	var slot := floorf(st)
+	var idle := _glance(slot - 1.0, ph).lerp(_glance(slot, ph), sm(0.0, 0.3, st - slot))
 	var hw := smoothstep(0.0, 0.7, aw)
-	var tgt := idle.lerp(want, hw) + (act.get("head", Vector2.ZERO) as Vector2) * (1.0 - hw)
 	var ly := _lim_hy; var lp := _lim_hp
-	tgt.x = clampf(tgt.x, ly.x, ly.y); tgt.y = clampf(tgt.y, lp.x, lp.y)
+	var tgt := Vector2(clampf(want.x, ly.x, ly.y), clampf(want.y, lp.x, lp.y))
 	if not cont:
-		_head = tgt; _head_v = Vector2.ZERO
+		_head = tgt if hw > 0.0 else idle
+		_head_v = Vector2.ZERO
+	elif hw <= 0.0:
+		# not aiming: the servo just rides along with the survey so that it starts from the right place
+		_head_v = (idle - _head) / delta
+		_head = idle
 	else:
-		# a servo with a rate and a torque limit; it leads a moving target so that it tracks without lag
+		# aiming: a servo with a rate and a torque limit; it leads a moving target so that it tracks without lag
 		var tv := (tgt - _head_tp) / delta
 		if tv.length() > 6.0: tv = Vector2.ZERO
-		var w: float = cfg["head_w"] * lerpf(0.4, 1.0, hw)
+		var w: float = cfg["head_w"]
 		var acc := (tgt - _head) * w * w + (tv - _head_v) * 2.0 * 0.9 * w
 		acc = acc.limit_length(cfg["head_acc"])
 		_head_v = (_head_v + acc * delta).limit_length(cfg["head_rate"])
 		_head += _head_v * delta
 	_head_tp = tgt
 	var hp_state = (state.get("parts", {}) as Dictionary).get("head", null)
-	var out := _head
+	var out := idle.lerp(_head, hw) + (act.get("head", Vector2.ZERO) as Vector2) * (1.0 - hw)
+	out.x = clampf(out.x, ly.x, ly.y); out.y = clampf(out.y, lp.x, lp.y)
 	if hp_state != null and float(hp_state.get("hp", 1.0)) < 0.5:
 		# a damaged head hunts: its aim wanders
 		out += Vector2(sin(time * 7.3 + ph), sin(time * 5.1)) * 0.22 * (1.0 - float(hp_state.get("hp", 1.0)) * 2.0)
@@ -789,6 +806,11 @@ func _solve_head(state: Dictionary, Binv: Transform3D, delta: float, cont: bool,
 	if aw >= 0.999:
 		aim_err = rad_to_deg(Vector2(wrapf(want.x - out.x, -PI, PI), want.y - out.y).length())
 		aim_reachable = want.x >= ly.x and want.x <= ly.y and want.y >= lp.x and want.y <= lp.y
+
+func _glance(slot: float, ph: float) -> Vector2:
+	var h1 := sin(slot * 12.9898 + ph * 78.233) * 43758.5453; h1 = h1 - floorf(h1)
+	var h2 := sin(slot * 39.3468 + ph * 11.135) * 24634.6345; h2 = h2 - floorf(h2)
+	return Vector2((h1 - 0.5) * 1.5, (h2 - 0.6) * 0.3)
 
 var _groups: Array = []
 var _lim_hy := Vector2(-PI, PI)
@@ -961,7 +983,7 @@ func _make_rigid(part_names: Array, mass: float) -> RigidBody3D:
 	var nodes: Array = []
 	for pn in part_names: nodes.append(node[idx[pn]])
 	var rb := RigidBody3D.new()
-	rb.collision_layer = DEBRIS_LAYER; rb.collision_mask = WORLD_LAYER | DEBRIS_LAYER
+	rb.collision_layer = DEBRIS_LAYER; rb.collision_mask = WORLD_LAYER
 	rb.mass = mass
 	rb.angular_damp = 0.6; rb.linear_damp = 0.05
 	var pm := PhysicsMaterial.new(); pm.friction = 0.9; pm.bounce = 0.12
@@ -1003,13 +1025,21 @@ func _present_dead(state: Dictionary, events: Array, cont: bool, delta: float) -
 	if _dead:
 		# the wreck grinds to a stop: scraping steel loses its energy quickly
 		_wreck_age += delta
-		if _wreck != null and _wreck_age > 0.8 and _wreck_age < 4.0:
+		if _wreck != null and _wreck_age > 0.8 and not _wreck_frozen:
 			var k := smoothstep(0.8, 2.6, _wreck_age)
+			var fastest := 0.0
 			for rb in _wreck.get_children():
 				if rb is RigidBody3D:
 					rb.linear_damp = lerpf(0.05, 4.0, k); rb.angular_damp = lerpf(0.6, 6.0, k)
+					fastest = maxf(fastest, rb.linear_velocity.length() + rb.angular_velocity.length() * 0.3)
+			_wreck_still = _wreck_still + delta if fastest < 0.06 else 0.0
+			if _wreck_still > 0.4 or _wreck_age > 6.0:
+				# settled: it is scrap now, and scrap does not twitch
+				_wreck_frozen = true
+				for rb in _wreck.get_children():
+					if rb is RigidBody3D: rb.freeze = true
 		return
-	_dead = true; _wreck_age = 0.0
+	_dead = true; _wreck_age = 0.0; _wreck_still = 0.0; _wreck_frozen = false
 	var dir := Vector3.ZERO; var force := 0.0; var have := false
 	for e in events:
 		if e.get("type", "") == "die":
