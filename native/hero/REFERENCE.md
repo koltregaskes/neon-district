@@ -1,0 +1,11 @@
+# Hero lane: reference board (frozen)
+
+Links only; no image from any of these is committed. None of the hosts could be opened from the build machine (the network proxy refuses them), so the links were written from knowledge and have not been re-checked from here.
+
+| # | Exemplar | Link | Lesson taken | The check it became |
+| --- | --- | --- | --- | --- |
+| 1 | The Ascent (Neon Giant, 2021): player locomotion while aiming | https://store.steampowered.com/app/979690/The_Ascent/ | The legs follow the travel, the chest and weapon follow the aim, and the hips split the difference; strafes and backpedals are distinct gaits, not a forward run played sideways | Every direction relative to the aim at four speeds; spine twist under 72 degrees; aim error under 2 degrees while moving |
+| 2 | Helldivers (Arrowhead, 2015): readable soldier at a high camera | https://store.steampowered.com/app/394510/HELLDIVERS_Dive_Harder_Edition/ | At a hundred pixels tall the figure is read from silhouette, value against the ground and one light showing which way it faces | Readability still at the game camera, 1280 by 720; head lamp pool on the ground ahead |
+| 3 | "Motion Matching and The Road to Next-Gen Animation" (S. Clavet, GDC 2016) | https://www.gdcvault.com/play/1023280/Motion-Matching-and-The-Road | Believable movement comes from captured data plus foot locking; the feet are the first thing the eye checks | Foot slide in stance, penetration, floating, measured from the output transforms and not from the solver's own bookkeeping |
+| 4 | "An Indie Approach to Procedural Animation" (D. Rosen, GDC 2014) | https://www.gdcvault.com/play/1020583/Animation-Bootcamp-An-Indie-Approach | A few key poses per gait, interpolated by phase with springs, can carry a whole character if the curves between them are right | The "keys" comparison route; the bound on pose pops; secondary motion must settle |
+| 5 | CMU motion capture database, subject 09 run and subject 35 walk | http://mocap.cs.cmu.edu | The measurable truth for a run: flight phase, stance about a quarter of the cycle, heel rising to half a leg length, drive leg extending to nearly straight, pelvis rising about 8 per cent of leg length | The planner's run is traced against the captured cycle (hip height, landing and toe-off positions, knee angles) |
