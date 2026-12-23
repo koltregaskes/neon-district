@@ -13,6 +13,9 @@ const CAMS := {
 	"close": {"yaw": 28.0, "pitch": 16.0, "dist": 7.5, "fov": 26.0, "h": 1.05},
 	"side": {"yaw": 90.0, "pitch": 4.0, "dist": 9.0, "fov": 24.0, "h": 0.95},
 	"front": {"yaw": 0.0, "pitch": 8.0, "dist": 8.0, "fov": 24.0, "h": 1.0},
+	"insp": {"yaw": 35.0, "pitch": 12.0, "dist": 4.2, "fov": 30.0, "h": 1.0},
+	"inspb": {"yaw": 215.0, "pitch": 12.0, "dist": 4.2, "fov": 30.0, "h": 1.0},
+	"sidec": {"yaw": 90.0, "pitch": 3.0, "dist": 5.0, "fov": 28.0, "h": 0.95},
 	"top": {"yaw": 0.0, "pitch": 80.0, "dist": 10.0, "fov": 24.0, "h": 0.8},
 }
 
