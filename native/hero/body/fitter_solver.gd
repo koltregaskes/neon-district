@@ -628,8 +628,38 @@ func solve(st: Dictionary, events: Array, dt: float) -> void:
 		base_y_v = rb.y
 	var legL := L1 + L2
 	var psi := fposmod(phase * 2.0, 1.0)
+	# ---- actions: posed from action, phase and action_t alone (the simulation owns the clock)
+	var act := String(st.get("action", "idle"))
+	var aph := String(st.get("action_phase", "active"))
+	var at: float = clampf(st.get("action_t", 0.0), 0.0, 1.0)
+	var act_drop := 0.0
+	var act_pitch := 0.0
+	match act:
+		"spawn":
+			var e := 1.0 - _sm(at)
+			act_drop = 0.3 * e
+			act_pitch = 0.55 * e
+			aw *= _sm((at - 0.5) / 0.5)
+		"shutdown":
+			var e2 := _sm(at / 0.7) if aph != "done" else 1.0
+			act_drop = 0.34 * e2
+			act_pitch = 0.62 * e2
+			aw *= 1.0 - _sm(at / 0.35) if aph != "done" else 0.0
+		"dodge":
+			# a dash: sink on the wind-up, stay low and driven through the travel, rise on the recovery
+			var d := 0.0
+			match aph:
+				"windup": d = 0.5 * _sm(at)
+				"active": d = 0.5 + 0.5 * sin(PI * minf(at * 1.6, 1.0) * 0.5)
+				_: d = 1.0 - _sm(at) * 0.7
+			act_drop = 0.13 * d
+			act_pitch = 0.16 * d
+		"stagger":
+			var k := sin(PI * sqrt(at)) * (1.0 - at * 0.4)
+			act_drop = 0.07 * k
+			act_pitch = -0.2 * k
 	# hip height above the ankle, pelvis sway, roll and yaw all follow the captured curves for the gait
-	var hip_h := lerpf(legL - float(g["crouch_idle"]), legL * (_wr("pel_h", psi, true) * float(g["pel_h_scale"]) + float(g["pel_h_off"])), _mw)
+	var hip_h := lerpf(legL - float(g["crouch_idle"]), legL * (_wr("pel_h", psi, true) * float(g["pel_h_scale"]) + float(g["pel_h_off"])), _mw) - act_drop
 	var sway := _mw * legL * _wr("pel_sway", phase, true)
 	var roll_g := _mw * deg_to_rad(_wr("pel_roll", phase, true)) * float(g["pel_roll_scale"])
 	var fwd_frac := vdir.dot(_yawb(hips_yaw) * Vector3.BACK)
@@ -730,7 +760,7 @@ func solve(st: Dictionary, events: Array, dt: float) -> void:
 	var ad := aim - chest
 	var aim_pitch := clampf(atan2(ad.y, maxf(_h(ad).length(), 0.3)), -deg_to_rad(float(bp["aim_pitch_max"])), deg_to_rad(float(bp["aim_pitch_max"])))
 	var lt := _yawb(-ty) * lean_w
-	var t_pitch := lt.z - aim_pitch * float(bp["torso_pitch_share"]) * aw - deg_to_rad(float(rcd["pitch"])) * recb + 0.006 * breath
+	var t_pitch := act_pitch + lt.z - aim_pitch * float(bp["torso_pitch_share"]) * aw - deg_to_rad(float(rcd["pitch"])) * recb + 0.006 * breath
 	var Bt := _yawb(ty) * Basis(Vector3.RIGHT, t_pitch) * Basis(Vector3.BACK, -lt.x - roll_g * 0.5)
 	var sh: Array[Vector3] = [torso_p + Bt * sh_off[0], torso_p + Bt * sh_off[1]]
 	var C := torso_p + Bt * Vector3(0, float(bp["aim_origin_y"]), 0)

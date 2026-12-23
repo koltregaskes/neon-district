@@ -25,7 +25,7 @@ static func run(cmds: Array, start := Vector3.ZERO, facing0 := 0.0) -> Array:
 			var dv := tv - vel
 			var rate := ACCEL if tv.length() >= vel.length() else DECEL
 			var step := rate * TICK
-			vel = tv if dv.length() <= step else vel + dv.normalized() * step
+			vel = tv if (dv.length() <= step or c.get("snap", false)) else vel + dv.normalized() * step
 			pos += vel * TICK
 			var aim: Vector3
 			var a = c.get("aim", 0.0)
@@ -52,12 +52,12 @@ static func run(cmds: Array, start := Vector3.ZERO, facing0 := 0.0) -> Array:
 			t += TICK
 			out.append({"state": {
 				"pos": pos, "vel": vel, "facing": facing, "aim": aim, "aim_weight": float(c.get("aw", 1.0)),
-				"action": StringName(c.get("action", "idle")), "action_phase": StringName(c.get("action_phase", "active")), "action_t": 0.0,
-				"parts": {}, "alive": true, "seed": 7, "time": t, "weapon": StringName("driver")}, "events": ev})
+				"action": StringName(c.get("action", "idle")), "action_phase": StringName(c.get("action_phase", "active")), "action_t": (float(k) / maxf(n - 1, 1) if c.has("action") else 0.0),
+				"parts": {}, "alive": true, "seed": 7, "time": t, "weapon": StringName(c.get("weapon", "driver"))}, "events": ev})
 	return out
 
 static func names() -> Array:
-	return ["gate2", "dirs_creep", "dirs_walk", "dirs_jog", "dirs_sprint", "starts_stops", "pivots", "turn_in_place"]
+	return ["gate2", "dirs_creep", "dirs_walk", "dirs_jog", "dirs_sprint", "starts_stops", "pivots", "turn_in_place", "actions"]
 
 static func dirs(speed: float) -> Array:
 	# every movement direction relative to a fixed aim (yaw 0), 45 degrees apart, with a stop between each
@@ -70,6 +70,23 @@ static func dirs(speed: float) -> Array:
 
 static func build(name: String) -> Array:
 	match name:
+		"actions":
+			# spawn, a dash in each of eight directions at the play data's timing (1, 13, 3 ticks over 5.4 m),
+			# a stagger, each weapon held and fired, then shutdown
+			var c := [{"dur": 0.8, "aim": 0.0, "action": "spawn"}, {"dur": 0.5, "aim": 0.0}]
+			for d in 8:
+				var a := deg_to_rad(d * 45.0)
+				var v := Vector2(sin(a), cos(a)) * (5.4 / (13.0 * TICK))
+				c.append({"dur": 1.0 * TICK, "aim": 0.0, "action": "dodge", "action_phase": "windup"})
+				c.append({"dur": 13.0 * TICK, "aim": 0.0, "move": v, "snap": true, "action": "dodge", "action_phase": "active"})
+				c.append({"dur": 3.0 * TICK, "aim": 0.0, "snap": true, "action": "dodge", "action_phase": "recover"})
+				c.append({"dur": 0.6, "aim": 0.0})
+			c.append({"dur": 0.5, "aim": 0.0, "action": "stagger"})
+			for w in ["cutter", "driver", "arc"]:
+				c.append({"dur": 1.0, "aim": 0.0, "weapon": w, "fire": 5.0, "action": "fire_" + w})
+			c.append({"dur": 1.5, "aim": 0.0, "action": "shutdown"})
+			c.append({"dur": 0.3, "aim": 0.0, "action": "shutdown", "action_phase": "done"})
+			return run(c)
 		"gate2":
 			return run([
 				{"dur": 0.6, "aim": 0.0},
