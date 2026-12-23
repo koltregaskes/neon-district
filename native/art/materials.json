@@ -13,84 +13,101 @@
   "paint_yellow": {
    "tex": "green_metal_rust",
    "tile": 0.625,
-   "tint": "#d6a21a",
-   "tint_amount": 1.0,
+   "tint": "#b98a14",
+   "tint_amount": 0.74,
    "metallic_set": 0.0,
    "rough_mul": 0.9,
-   "avg_luma": 0.0628
+   "avg_luma": 0.0628,
+   "grime": 0.85,
+   "wear": 0.6
   },
   "paint_orange": {
    "tex": "green_metal_rust",
    "tile": 0.625,
    "tint": "#c8541a",
-   "tint_amount": 1.0,
+   "tint_amount": 0.74,
    "metallic_set": 0.0,
    "rough_mul": 0.9,
-   "avg_luma": 0.0628
+   "avg_luma": 0.0628,
+   "grime": 0.85,
+   "wear": 0.6
   },
   "paint_red": {
    "tex": "green_metal_rust",
    "tile": 0.625,
    "tint": "#a3221c",
-   "tint_amount": 1.0,
+   "tint_amount": 0.74,
    "metallic_set": 0.0,
    "rough_mul": 0.9,
-   "avg_luma": 0.0628
+   "avg_luma": 0.0628,
+   "grime": 0.85,
+   "wear": 0.6
   },
   "paint_teal": {
    "tex": "green_metal_rust",
    "tile": 0.625,
    "tint": "#1f6f78",
-   "tint_amount": 1.0,
+   "tint_amount": 0.74,
    "metallic_set": 0.0,
    "rough_mul": 0.9,
-   "avg_luma": 0.0628
+   "avg_luma": 0.0628,
+   "grime": 0.85,
+   "wear": 0.6
   },
   "paint_blue": {
    "tex": "green_metal_rust",
    "tile": 0.625,
    "tint": "#1d3f7a",
-   "tint_amount": 1.0,
+   "tint_amount": 0.74,
    "metallic_set": 0.0,
    "rough_mul": 0.9,
-   "avg_luma": 0.0628
+   "avg_luma": 0.0628,
+   "grime": 0.85,
+   "wear": 0.6
   },
   "paint_white": {
    "tex": "green_metal_rust",
    "tile": 0.625,
    "tint": "#c9cbc6",
-   "tint_amount": 1.0,
+   "tint_amount": 0.74,
    "metallic_set": 0.0,
    "rough_mul": 0.9,
-   "avg_luma": 0.0628
+   "avg_luma": 0.0628,
+   "grime": 0.85,
+   "wear": 0.6
   },
   "paint_grey": {
    "tex": "green_metal_rust",
    "tile": 0.625,
    "tint": "#5b6066",
-   "tint_amount": 1.0,
+   "tint_amount": 0.74,
    "metallic_set": 0.0,
    "rough_mul": 0.9,
-   "avg_luma": 0.0628
+   "avg_luma": 0.0628,
+   "grime": 0.85,
+   "wear": 0.6
   },
   "paint_black": {
    "tex": "green_metal_rust",
    "tile": 0.625,
    "tint": "#16181b",
-   "tint_amount": 1.0,
+   "tint_amount": 0.74,
    "metallic_set": 0.0,
    "rough_mul": 0.9,
    "wear": 0.6,
-   "avg_luma": 0.0628
+   "avg_luma": 0.0628,
+   "grime": 0.85
   },
   "paint_olive": {
    "tex": "green_metal_rust",
    "tile": 0.625,
    "tint": "#4d5a34",
-   "tint_amount": 1.0,
+   "tint_amount": 0.74,
    "metallic_set": 0.0,
    "rough_mul": 0.9,
-   "avg_luma": 0.0628
+   "avg_luma": 0.0628,
+   "grime": 0.85,
+   "wear": 0.6
   },
   "steel_dark": {
    "tex": "metal_plate_02",

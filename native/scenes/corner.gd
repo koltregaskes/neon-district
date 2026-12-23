@@ -124,8 +124,8 @@ func _environment() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.012, 0.016, 0.026)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.03, 0.2, 0.22)
-	env.ambient_light_energy = 0.07
+	env.ambient_light_color = Color(0.1, 0.2, 0.3)
+	env.ambient_light_energy = 0.1
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	if not Capture.args.has("nosky"):
 		# overcast night sky lit from below by the port: gives puddles something to mirror where SSR misses
@@ -166,9 +166,9 @@ func _environment() -> void:
 	env.set_glow_level(1, 0.3); env.set_glow_level(2, 0.6); env.set_glow_level(3, 0.9); env.set_glow_level(4, 0.8); env.set_glow_level(5, 0.6); env.set_glow_level(6, 0.4)
 	env.volumetric_fog_enabled = true
 	env.volumetric_fog_density = FOG_BASE
-	env.volumetric_fog_albedo = Color(0.55, 0.85, 0.9)
-	env.volumetric_fog_emission = Color(0.02, 0.03, 0.05)
-	env.volumetric_fog_emission_energy = 0.0
+	env.volumetric_fog_albedo = Color(0.6, 0.8, 1.0)
+	env.volumetric_fog_emission = Color(0.012, 0.03, 0.045)
+	env.volumetric_fog_emission_energy = 1.0
 	env.volumetric_fog_anisotropy = 0.55
 	env.volumetric_fog_length = 160.0
 	env.volumetric_fog_detail_spread = 2.0
@@ -657,6 +657,9 @@ func _key_lights() -> void:
 	f1.shadow_blur = 0.4; f1.spot_angle_attenuation = 1.2
 	var f2 := spot(Vector3(-1.5, 8.6, -8.6), Vector3(3.5, 0, 3.0), Color(0.15, 0.85, 0.75), 9.0, 22.0, 34.0, true, 0.1)
 	f2.shadow_blur = 0.4; f2.spot_angle_attenuation = 1.2
+	# low cool back light from the far side: rakes the wet deck toward the play camera so water reads as broad pale sheen
+	var bk := spot(Vector3(-16.0, 7.0, -30.0), Vector3(0.0, 0.0, 0.0), Color(0.62, 0.78, 1.0), 26.0, 60.0, 30.0, true, 0.6)
+	bk.shadow_blur = 1.0; bk.spot_angle_attenuation = 0.8; bk.spot_attenuation = 0.6
 	var rp := ReflectionProbe.new()
 	rp.size = Vector3(46, 24, 30)
 	rp.position = Vector3(-4, 6, -2)
@@ -764,7 +767,7 @@ func _retint(root: Node, from_lo: float, from_hi: float, to: Color) -> void:
 	# colour test only: gives one body its own copies of the paints whose hue lies in a range, in a new colour
 	if root is MeshInstance3D:
 		for i in root.get_surface_override_material_count():
-			var m := root.get_surface_override_material(i)
+			var m: Material = root.get_surface_override_material(i)
 			if m == null: m = root.mesh.surface_get_material(i)
 			if m is ShaderMaterial:
 				var t = m.get_shader_parameter("tint")
@@ -795,7 +798,7 @@ func _camera() -> void:
 const FOG_BASE := 0.0055
 const SHOTS := {
 	"establish": {"target": Vector3(-5.0, 1.5, -3.5), "yaw": 32.0, "pitch": 42.0, "dist": 42.0, "fov": 27.0},
-	"duel": {"target": Vector3(-0.6, 0.8, -0.2), "yaw": 24.0, "pitch": 36.0, "dist": 13.5, "fov": 24.0, "fog": 0.45},
+	"duel": {"target": Vector3(-0.6, 0.8, -0.2), "yaw": 24.0, "pitch": 36.0, "dist": 21.0, "fov": 24.0, "fog": 1.3},
 	"shops": {"target": Vector3(-12.6, 2.6, -7.6), "yaw": 38.0, "pitch": 11.0, "dist": 17.0, "fov": 36.0, "fog": 0.7},
 	"edge": {"target": Vector3(3.0, -1.2, 6.5), "yaw": -34.0, "pitch": 33.0, "dist": 30.0, "fov": 30.0},
 	"street": {"target": Vector3(2.0, 3.0, -16.0), "yaw": 8.0, "pitch": 18.0, "dist": 30.0, "fov": 32.0, "fog": 0.7},

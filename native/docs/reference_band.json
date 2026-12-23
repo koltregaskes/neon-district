@@ -1,13 +1,126 @@
 {
  "source": "Official store screenshots of the reference game, measured with tools/lookcheck.py at 1280x720. Stills are cited by URL in REFERENCE-BOARD.md and are not kept in the repository.",
- "play_camera_stills": [0, 1, 7, 12],
+ "play_camera_stills": [
+  0,
+  1,
+  7,
+  12
+ ],
  "play_camera": {
-  "mean": [0.19, 0.335],
-  "median": [0.085, 0.29],
-  "p5": [0.0, 0.12],
-  "p95": [0.57, 0.91],
-  "edge": [0.19, 0.38],
-  "sat_shadow": [0.34, 0.80],
-  "sat_mid": [0.34, 0.60]
+  "mean": [
+   0.19,
+   0.335
+  ],
+  "median": [
+   0.085,
+   0.29
+  ],
+  "p5": [
+   0.0,
+   0.12
+  ],
+  "p95": [
+   0.57,
+   0.91
+  ],
+  "edge": [
+   0.19,
+   0.38
+  ],
+  "sat_shadow": [
+   0.34,
+   0.8
+  ],
+  "sat_mid": [
+   0.34,
+   0.6
+  ]
+ },
+ "trailer_frames": [
+  54,
+  56,
+  57,
+  64,
+  65,
+  66,
+  67,
+  68,
+  69,
+  83,
+  84,
+  85,
+  86,
+  87,
+  138,
+  139,
+  140,
+  144,
+  145,
+  146,
+  147,
+  148,
+  149,
+  150,
+  151,
+  152,
+  154,
+  155,
+  156,
+  157,
+  158,
+  159,
+  160,
+  161,
+  162,
+  163,
+  164,
+  165,
+  166,
+  167,
+  168,
+  169
+ ],
+ "trailer_note": "Official launch trailer, 1920x1080 stream, one frame every half second scaled to 1280x720; 42 frames at the play camera without title text, chosen by eye from a contact sheet. Band is the 10th to 90th percentile across those frames. JPEG-extracted video frames are softer than stills, so edge share reads lower than on screenshots.",
+ "play_camera_trailer": {
+  "mean": [
+   0.245,
+   0.373
+  ],
+  "median": [
+   0.19,
+   0.368
+  ],
+  "p5": [
+   0.069,
+   0.162
+  ],
+  "p95": [
+   0.555,
+   0.803
+  ],
+  "dark": [
+   0.0,
+   0.0
+  ],
+  "bright": [
+   0.006,
+   0.052
+  ],
+  "edge": [
+   0.089,
+   0.213
+  ],
+  "sat_shadow": [
+   0.188,
+   0.541
+  ],
+  "sat_mid": [
+   0.259,
+   0.462
+  ],
+  "sat_high": [
+   0.152,
+   0.378
+  ]
  }
 }
