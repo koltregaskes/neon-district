@@ -11,7 +11,7 @@ const MAX_PROJ := 192
 const MAX_EVENTS := 160
 const PROJ_HITS := 6
 const GRID_CELL := 4.0
-const GRID_CAP := 16
+const GRID_CAP := 64      # equal to MAX_MACHINES, so a cell can never overflow however tight the crowd
 const FLOW_BUDGET := 160
 const BIG := 1 << 28
 
@@ -821,7 +821,9 @@ func _machines() -> void:
 				want = Vector3(a.act_sy, 0.0, a.act_cy) * (ad2.lunge_speed * maxf(speed_mult, 0.3))
 				a.vel = want
 			if not a.hit_done and _attack_hits(a, ad2):
-				if hurt_player(ad2.damage, a.pos, i):
+				# one swing, one chance: it either lands or it was dodged, and a dodged swing is spent
+				var dodged := dodge_invulnerable()
+				if hurt_player(ad2.damage, a.pos, i) or dodged:
 					a.hit_done = true
 			if a.state_t >= a.state_len:
 				_set_state(a, PD.ST_RECOVER, ad2.recover)

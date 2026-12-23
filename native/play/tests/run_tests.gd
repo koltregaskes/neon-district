@@ -422,6 +422,30 @@ func test_telegraphs() -> void:
 	check(shortest >= minw, "shortest warning was %d ticks, under the %d minimum" % [shortest, minw])
 	note("shortest_warning_ticks", shortest); note("strikes_seen", strikes); note("hurts_seen", hurts)
 
+func test_dodged_attack_is_spent() -> void:
+	# an attack the player dodged through cannot come back and hit them when the safe window ends
+	var grazes := 0
+	for seed_v in range(1, 25):
+		var sim := new_sim(TOY, seed_v)
+		var bot := PlayBot.new(); bot.setup(seed_v, 0.5)
+		var inp := PlaySim.InputFrame.new()
+		var grazed := {}
+		while sim.outcome == PD.OUT_RUNNING and sim.tick < 4200:
+			bot.decide(sim, inp)
+			sim.step(inp)
+			for e in sim.ev_n:
+				var a := sim.ev_actor[e]
+				if sim.ev_type[e] == PD.EV_GRAZE:
+					grazes += 1
+					grazed[a] = sim.sim_tick
+				elif sim.ev_type[e] == PD.EV_TELEGRAPH:
+					grazed.erase(a)
+				elif sim.ev_type[e] == PD.EV_HURT and grazed.has(a):
+					check(false, "seed %d: hurt at tick %d by an attack dodged at tick %d" % [seed_v, sim.sim_tick, grazed[a]])
+					grazed.erase(a)
+	note("grazes_seen", grazes)
+	check(grazes >= 3, "too few dodges through attacks (%d) for the test to mean anything" % grazes)
+
 func _lone_machine(sim: PlaySim, at: Vector3) -> PlaySim.Actor:
 	var id := sim.spawn_machine(&"lasher", at)
 	var f := idle_frame(sim)
@@ -670,6 +694,7 @@ func test_no_allocation_growth() -> void:
 	check(obj1 - obj0 == 0, "object count grew by %d over 3000 busy ticks" % int(obj1 - obj0))
 	check(mem1 - mem0 <= 4096, "static memory grew by %d bytes over 3000 busy ticks" % (mem1 - mem0))
 	check(sim.illegal_transitions == 0 and sim.liveness_violations == 0, "state machine fault in the crowd test")
+	check(sim.grid_overflow == 0 and sim.ev_overflow == 0 and sim.proj_overflow == 0, "a fixed buffer overflowed in the crowd test (grid %d, events %d, shots %d)" % [sim.grid_overflow, sim.ev_overflow, sim.proj_overflow])
 
 func test_aim_assist() -> void:
 	var sim := new_sim(RANGE, 1)
@@ -799,7 +824,7 @@ func _init() -> void:
 		print("TESTS FAIL: data did not load"); quit(2); return
 	var only := OS.get_environment("PLAY_ONLY")
 	var tests := ["data_rules", "dmath", "rng", "geometry", "replay_same_process", "reset_is_clean", "state_machines_fuzz", "bot_three_seeds",
-		"input_latency", "input_buffer", "dodge_iframes", "telegraphs", "parts_change_the_machine", "shots_land_on_parts", "weapons_heat",
+		"input_latency", "input_buffer", "dodge_iframes", "dodged_attack_is_spent", "telegraphs", "parts_change_the_machine", "shots_land_on_parts", "weapons_heat",
 		"sim_lint", "no_allocation_growth", "aim_assist", "camera_keeps_player_in_view", "shipped_data_has_no_dev"]
 	var passed := 0
 	for t: String in tests:

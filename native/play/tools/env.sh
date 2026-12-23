@@ -12,4 +12,6 @@ gdw() {
   if [ "$(uname)" = "Linux" ] && [ -z "${DISPLAY:-}" ]; then cmd=(xvfb-run -a -s "-screen 0 1280x720x24" "${cmd[@]}"); fi
   timeout "${PLAY_TIMEOUT:-3600}" "${cmd[@]}"
 }
+# keep the engine from importing captured frames as textures
+mkdir -p "$NATIVE/out/play" && touch "$NATIVE/out/play/.gdignore"
 play_import() { gdh --import >/dev/null 2>&1 || true; }
