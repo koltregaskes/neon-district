@@ -9,6 +9,7 @@ extends Node3D
 
 @export var encounter_path: String = "res://play/dev/encounters/toy.encounter.json"
 @export var seed_value: int = 1
+var real_dt := 0.0
 
 var data: SimData
 var sim: PlaySim
@@ -257,6 +258,7 @@ func _fill_state(st: Dictionary, a: PlaySim.Actor, pos: Vector3, yaw: float, alp
 	st["aim"] = a.aim
 	st["alive"] = a.alive
 	st["time"] = (float(sim.sim_tick) + alpha) * PD.DT
+	st["frame_dt"] = real_dt      # proposed addition to the body contract: unscaled frame time, for cosmetic motion in a freeze
 	var action: StringName = PD.PH_NONE
 	var phase: StringName = PD.PH_ACTIVE
 	var t := 0.0
@@ -306,6 +308,7 @@ func _process(delta: float) -> void:
 	var vis_delta := delta * (0.08 if frozen else 1.0)
 	if paused:
 		vis_delta = 0.0
+	real_dt = delta if not paused else 0.0
 	var p := sim.player
 	var ppos := p_prev_pos.lerp(p.pos, alpha)
 	var pyaw := lerp_angle(p_prev_yaw, p.yaw, alpha)
@@ -363,7 +366,7 @@ func _process(delta: float) -> void:
 	if arena_view != null and arena_view.has_method("set_cutout"):
 		var vp := get_viewport().get_visible_rect().size
 		arena_view.call("set_cutout", rig.holes, rig.foci_n, rig.cut_radius, vp.x / vp.y, rig.cut)
-	fx.update(vis_delta, alpha, delta if not paused else 0.0)
+	fx.update(vis_delta, alpha, real_dt)
 	hud.tick_visuals(delta)
 	frames_done += 1
 	if frames_limit >= 0 and frames_done >= frames_limit:

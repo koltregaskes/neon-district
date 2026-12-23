@@ -29,6 +29,9 @@ var head: Node3D
 var max_speed := 4.0
 var collapse := 0.0
 var kick := 0.0
+var lurch := 0.0                      # 1 when a leg has just gone, decays: the machine drops, then re-plants
+var lurch_side := 0.0
+var frame_dt := 0.0                   # unscaled frame time when the game sends it, so thrown parts leave during a freeze
 var last_step := 0.0
 var actions: Dictionary = {}
 var died_with: Dictionary = {}       # parts thrown off by the death itself
@@ -129,6 +132,7 @@ func present(state: Dictionary, events: Array, delta: float) -> void:
 	var parts: Dictionary = state["parts"]
 	position = pos
 	rotation.y = facing
+	frame_dt = float(state.get("frame_dt", delta))
 	# ---- one-shot events: flashes, debris, recoil
 	for e: Dictionary in events:
 		match String(e["type"]):
@@ -137,6 +141,9 @@ func present(state: Dictionary, events: Array, delta: float) -> void:
 				spark.emit(e["pos"], e["dir"])
 			"detach":
 				_detach(e["part"], e["dir"], e["force"])
+				if String(e["part"]).begins_with("leg_") and part_rest.has(e["part"]):
+					lurch = 1.0
+					lurch_side = signf((part_rest[e["part"]] as Vector3).x)
 			"fire":
 				kick = 1.0
 			"die":
@@ -214,8 +221,11 @@ func present(state: Dictionary, events: Array, delta: float) -> void:
 		rig.position = Vector3(0, y * c, 0)
 		rig.rotation = Vector3(pitch * c, 0, roll * c)
 	else:
-		rig.position = Vector3(0, y, fwd)
-		rig.rotation = Vector3(pitch, 0, roll)
+		# losing a leg: a sharp drop towards the gap, an overshoot back, then the settled sag above takes over
+		lurch = maxf(0.0, lurch - delta * 2.6)
+		var lk := lurch * lurch * sin(lurch * 9.0)
+		rig.position = Vector3(0, y - 0.22 * lurch * lurch, fwd)
+		rig.rotation = Vector3(pitch + 0.12 * lk, 0, roll + 0.28 * lk * lurch_side)
 	rig.scale = Vector3(1.0 / sqrt(squash), squash, 1.0 / sqrt(squash))
 	# ---- parts
 	for pn: String in part_nodes.keys():
@@ -288,9 +298,11 @@ func present(state: Dictionary, events: Array, delta: float) -> void:
 		if not n.visible:
 			continue
 		var v: Vector3 = dd[1]
-		v.y -= 18.0 * delta
-		n.position += v * delta
-		n.rotation += (dd[2] as Vector3) * delta
+		# a thrown part keeps at least half speed through a freeze, so it is clear of the body within three frames
+		var ddt := maxf(delta, frame_dt * 0.5)
+		v.y -= 18.0 * ddt
+		n.position += v * ddt
+		n.rotation += (dd[2] as Vector3) * ddt
 		if n.position.y < 0.18 and v.y < 0.0:
 			n.position.y = 0.18
 			v = Vector3(v.x * 0.55, -v.y * 0.32, v.z * 0.55)
@@ -342,7 +354,7 @@ func _detach(pn: String, dir: Vector3, force: float) -> void:
 	dd[1] = (out * 3.0 + d2 * 2.5) * (0.7 + force * 0.5) + Vector3(0, 4.5 + force, 0)
 	var h := float(hash(pn) % 100) / 100.0
 	dd[2] = Vector3(6.0 + h * 5.0, 3.0 * (h - 0.5), 4.0 - h * 7.0)
-	dd[3] = 9.0
+	dd[3] = 600.0        # it lies where it fell until the body is reused
 	debris_heat[pn] = 0.7
 	for i in 5:
 		spark.emit(src.global_position, (out + Vector3(0, 1, 0)).normalized())
@@ -360,3 +372,4 @@ func reset_body() -> void:
 		part_flash[pn2] = 0.0
 	collapse = 0.0
 	kick = 0.0
+	lurch = 0.0
