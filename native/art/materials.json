@@ -324,8 +324,8 @@
    "tile": 0.3333,
    "world_space": true,
    "wear": 0.0,
-   "puddles": 0.5,
-   "grime": 0.5,
+   "puddles": 0.62,
+   "grime": 0.8,
    "tint": "#3c3d3f",
    "tint_amount": 0.7,
    "avg_luma": 0.0922

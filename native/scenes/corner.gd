@@ -431,10 +431,10 @@ func _debris() -> void:
 			if p.distance_to(k) < 1.5: clear = false
 		if not clear: continue
 		var r := rng.randf()
-		if r < 0.62:
+		if r < 0.3:
 			var o := kit("litter", p, rng.randf_range(0, 360))
 			o.scale = Vector3.ONE * rng.randf_range(0.45, 0.95)
-		elif r < 0.8:
+		elif r < 0.38:
 			kit("ground_cables", p, rng.randf_range(0, 360)).scale = Vector3.ONE * rng.randf_range(0.5, 1.0)
 		elif edge < 1.2:
 			var n: String = small[rng.randi() % small.size()]
@@ -443,6 +443,18 @@ func _debris() -> void:
 		else:
 			kit("litter", p, rng.randf_range(0, 360)).scale = Vector3.ONE * rng.randf_range(0.5, 1.0)
 		placed += 1
+	# fine grit in drifts: swept against kerbs and plant by wind and wheels, thin in the open
+	for c in 34:
+		var cc := Vector3(rng.randf_range(-22.0, 14.0), 0.0, rng.randf_range(-7.5, 7.5))
+		var spread := rng.randf_range(0.6, 1.8)
+		for i in rng.randi_range(5, 12):
+			var gp := cc + Vector3(rng.randfn(0.0, spread), 0.0, rng.randfn(0.0, spread * 0.6))
+			if absf(gp.z) > 7.8 or gp.x < -23.5 or gp.x > 15.5: continue
+			var g := kit("grit", gp, rng.randf_range(0, 360))
+			g.scale = Vector3.ONE * rng.randf_range(0.6, 1.3)
+			placed += 1
+	for i in 70:
+		kit("grit", Vector3(rng.randf_range(-23.0, 15.0), 0.0, rng.randf_range(-7.8, 7.8)), rng.randf_range(0, 360)).scale = Vector3.ONE * rng.randf_range(0.5, 0.9)
 	print("DEBRIS placed=", placed)
 
 func _steam(pos: Vector3, col := Color(0.8, 0.86, 0.95), amount := 48) -> void:

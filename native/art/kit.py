@@ -750,6 +750,25 @@ def litter():
     P.append(hs.sphere(0.22, (0.15, 0.35, 0.13), (1.0, 0.9, 0.6), segs=10, rings=6, material="plastic_dark"))
     hs.part("litter", P, bevel=0, do_finish=False)
 
+@module
+def grit():
+    """Fine deck debris: chips, shards, bolts, washers, paper scraps and wire offcuts, for dense scatter."""
+    rnd = random.Random(77)
+    P = []
+    for i in range(46):
+        x, y = rnd.uniform(-1.1, 1.1), rnd.uniform(-0.7, 0.7)
+        k = rnd.random()
+        if k < 0.45:   # concrete and rust chips
+            sz = (rnd.uniform(0.02, 0.07), rnd.uniform(0.015, 0.05), rnd.uniform(0.008, 0.025))
+            P.append(hs.box(sz, (x, y, sz[2] / 2), (rnd.uniform(-12, 12), rnd.uniform(-12, 12), rnd.uniform(0, 180)), material=rnd.choice(["concrete_dark", "concrete_dirty", "rust", "steel_rusty", "concrete_dirty", "rubber_black"])))
+        elif k < 0.65:  # bolts and offcuts
+            P.append(hs.cyl(rnd.uniform(0.006, 0.014), rnd.uniform(0.03, 0.09), (x, y, 0.012), (90, 0, rnd.uniform(0, 180)), segs=6, material=rnd.choice(["steel_rusty", "steel_dark", "steel_bare"])))
+        elif k < 0.9:   # washers and caps
+            P.append(hs.cyl(rnd.uniform(0.015, 0.03), 0.006, (x, y, 0.003), (0, 0, 0), segs=10, material=rnd.choice(["steel_dark", "steel_rusty", "paint_red"])))
+        else:           # paper and tape scraps
+            P.append(hs.box((rnd.uniform(0.05, 0.14), rnd.uniform(0.03, 0.1), 0.003), (x, y, 0.003), (rnd.uniform(-4, 4), rnd.uniform(-4, 4), rnd.uniform(0, 180)), material=rnd.choice(["paint_grey", "concrete_panels", "concrete_dirty"])))
+    hs.part("grit", P, bevel=0, do_finish=False)
+
 def sign(name):
     s = SIGNS[name]
     w, h = s["w"], s["h"]
