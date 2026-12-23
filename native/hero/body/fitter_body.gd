@@ -31,7 +31,13 @@ func _ready() -> void:
 		parts[String(mi.name)] = mi
 	inst.free()
 	if has_node("/root/Mat"):
-		get_node("/root/Mat").apply_tree(self)
+		var lib := get_node("/root/Mat")
+		var add = JSON.parse_string(FileAccess.get_file_as_string("res://hero/materials.add.json"))
+		if add is Dictionary:
+			for k in add["materials"]:
+				if not lib.defs.has(k):
+					lib.defs[k] = add["materials"][k]
+		lib.apply_tree(self)
 	lamp = SpotLight3D.new()
 	lamp.light_color = Color(1.0, 0.93, 0.8)
 	lamp.light_energy = 14.0

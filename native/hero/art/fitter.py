@@ -19,7 +19,7 @@ from mathutils import Vector, Matrix
 T0 = time.time()
 hs.reset()
 
-ORANGE, GREY, CLOTH, DARK, BARE = "paint_orange", "paint_grey", "armour_cloth", "steel_dark", "steel_bare"
+ORANGE, GREY, CLOTH, DARK, BARE = "paint_fitter", "paint_grey", "armour_cloth", "steel_dark", "steel_bare"
 RUB, GLASS, CYAN, AMBER = "rubber_black", "glass_dark", "emit_cyan", "emit_amber"
 rad = math.radians
 
