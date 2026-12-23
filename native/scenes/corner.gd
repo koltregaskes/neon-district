@@ -123,8 +123,8 @@ func _environment() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.012, 0.016, 0.026)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.16, 0.22, 0.34)
-	env.ambient_light_energy = 0.22
+	env.ambient_light_color = Color(0.03, 0.2, 0.22)
+	env.ambient_light_energy = 0.07
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	if not Capture.args.has("nosky"):
 		# overcast night sky lit from below by the port: gives puddles something to mirror where SSR misses
@@ -135,7 +135,7 @@ func _environment() -> void:
 		gt.gradient = g; gt.width = 64; gt.height = 256
 		gt.fill_from = Vector2(0, 1); gt.fill_to = Vector2(0, 0)
 		var pm := PanoramaSkyMaterial.new()
-		pm.panorama = gt; pm.energy_multiplier = 1.3
+		pm.panorama = gt; pm.energy_multiplier = 0.45
 		var sky := Sky.new()
 		sky.sky_material = pm; sky.radiance_size = Sky.RADIANCE_SIZE_128
 		sky.process_mode = Sky.PROCESS_MODE_QUALITY
@@ -165,23 +165,23 @@ func _environment() -> void:
 	env.set_glow_level(1, 0.3); env.set_glow_level(2, 0.6); env.set_glow_level(3, 0.9); env.set_glow_level(4, 0.8); env.set_glow_level(5, 0.6); env.set_glow_level(6, 0.4)
 	env.volumetric_fog_enabled = true
 	env.volumetric_fog_density = FOG_BASE
-	env.volumetric_fog_albedo = Color(0.82, 0.88, 1.0)
+	env.volumetric_fog_albedo = Color(0.55, 0.85, 0.9)
 	env.volumetric_fog_emission = Color(0.02, 0.03, 0.05)
-	env.volumetric_fog_emission_energy = 0.3
+	env.volumetric_fog_emission_energy = 0.0
 	env.volumetric_fog_anisotropy = 0.55
 	env.volumetric_fog_length = 160.0
 	env.volumetric_fog_detail_spread = 2.0
-	env.volumetric_fog_ambient_inject = 0.12
+	env.volumetric_fog_ambient_inject = 0.0
 	env.volumetric_fog_temporal_reprojection_enabled = true
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.05, 0.075, 0.11)
+	env.fog_light_color = Color(0.004, 0.02, 0.024)
 	env.fog_density = 0.0035
 	env.fog_sky_affect = 1.0
 	env.fog_height = -4.0
 	env.fog_height_density = 0.03
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.17
-	env.adjustment_saturation = 1.12
+	env.adjustment_contrast = 1.24
+	env.adjustment_saturation = 1.32
 	var we := WorldEnvironment.new()
 	we.environment = env
 	var comp := Compositor.new()
@@ -643,15 +643,15 @@ func _overhead() -> void:
 func _key_lights() -> void:
 	# yard floodlight towers behind the blocks: back light that rakes the wet deck and cuts shafts through the rain
 	kit("flood_tower", Vector3(-30.0, 0, -22.0), 50)
-	var k := spot(Vector3(-29.5, 22.0, -21.5), Vector3(-2.0, 0, -1.0), Color(0.72, 0.85, 1.0), 60.0, 80.0, 24.0, true, 0.9)
+	var k := spot(Vector3(-29.5, 22.0, -21.5), Vector3(-2.0, 0, -1.0), Color(0.3, 0.9, 0.85), 16.0, 80.0, 24.0, true, 0.5)
 	k.shadow_blur = 2.0
 	k.spot_angle_attenuation = 2.2
 	kit("flood_tower", Vector3(22.0, 0, -36.0), -30)
 	spot(Vector3(21.7, 22.0, -35.6), Vector3(3.0, 0, -12.0), Color(1.0, 0.82, 0.62), 45.0, 70.0, 22.0, true, 0.9)
 	# work floods on the gantry: hard light across the junction so structure throws graphic shadows on the deck
-	var f1 := spot(Vector3(4.5, 8.6, -8.6), Vector3(-2.0, 0, 0.5), Color(0.8, 0.9, 1.0), 34.0, 26.0, 36.0, true, 0.12)
+	var f1 := spot(Vector3(4.5, 8.6, -8.6), Vector3(-2.0, 0, 0.5), Color(1.0, 0.6, 0.22), 30.0, 22.0, 30.0, true, 0.12)
 	f1.shadow_blur = 0.4; f1.spot_angle_attenuation = 1.2
-	var f2 := spot(Vector3(-1.5, 8.6, -8.6), Vector3(3.5, 0, 3.0), Color(1.0, 0.78, 0.5), 22.0, 24.0, 32.0, true, 0.1)
+	var f2 := spot(Vector3(-1.5, 8.6, -8.6), Vector3(3.5, 0, 3.0), Color(0.15, 0.85, 0.75), 9.0, 22.0, 34.0, true, 0.1)
 	f2.shadow_blur = 0.4; f2.spot_angle_attenuation = 1.2
 	var rp := ReflectionProbe.new()
 	rp.size = Vector3(46, 24, 30)

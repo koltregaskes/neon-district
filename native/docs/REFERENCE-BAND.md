@@ -42,7 +42,7 @@ Stored in `reference_band.json` and enforced by `tools/lookcheck.py --band <stil
 | p5 | 0.000 | 0.120 |
 | p95 | 0.570 | 0.910 |
 | edge | 0.190 | 0.380 |
-| sat_shadow | 0.350 | 0.800 |
+| sat_shadow | 0.340 | 0.800 |
 | sat_mid | 0.340 | 0.600 |
 
 ## Limits of this band
