@@ -1,0 +1,6 @@
+{
+  "_about": "Test range: nothing spawns for a very long time, so tests place machines themselves.",
+  "id": "range", "arena": "res://play/dev/arenas/grey.arena.json",
+  "waves": [ {"after": "start", "delay": 900000, "spawns": [{"kind": "lasher", "at": "ne"}]} ],
+  "time_limit": 1000000
+}

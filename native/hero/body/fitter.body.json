@@ -1,0 +1,395 @@
+{
+ "id": "fitter",
+ "radius": 0.36,
+ "height": 1.86,
+ "mass": 112.0,
+ "max_speed": 6.6,
+ "turn_rate": 26.0,
+ "parts": {
+  "head": {
+   "hp": 40,
+   "armour": 2,
+   "weak": true,
+   "shape": {
+    "type": "sphere",
+    "size": [
+     0.14
+    ],
+    "offset": [
+     0,
+     0.13,
+     0.01
+    ]
+   }
+  },
+  "torso": {
+   "hp": 120,
+   "armour": 6,
+   "weak": false,
+   "shape": {
+    "type": "box",
+    "size": [
+     0.46,
+     0.44,
+     0.3
+    ],
+    "offset": [
+     0,
+     0.2,
+     0.0
+    ]
+   }
+  },
+  "pelvis": {
+   "hp": 90,
+   "armour": 5,
+   "weak": false,
+   "shape": {
+    "type": "box",
+    "size": [
+     0.36,
+     0.22,
+     0.26
+    ],
+    "offset": [
+     0,
+     0.02,
+     0
+    ]
+   }
+  },
+  "backpack": {
+   "hp": 50,
+   "armour": 3,
+   "weak": true,
+   "shape": {
+    "type": "box",
+    "size": [
+     0.34,
+     0.42,
+     0.18
+    ],
+    "offset": [
+     0,
+     0.0,
+     -0.02
+    ]
+   }
+  },
+  "weapon": {
+   "hp": 60,
+   "armour": 4,
+   "weak": false,
+   "shape": {
+    "type": "box",
+    "size": [
+     0.12,
+     0.2,
+     0.62
+    ],
+    "offset": [
+     0,
+     0.1,
+     0.28
+    ]
+   }
+  },
+  "arm_l_upper": {
+   "hp": 45,
+   "armour": 4,
+   "weak": false,
+   "shape": {
+    "type": "capsule",
+    "size": [
+     0.065,
+     0.43
+    ],
+    "offset": [
+     0.031,
+     -0.147,
+     0.0
+    ]
+   }
+  },
+  "arm_l_fore": {
+   "hp": 40,
+   "armour": 4,
+   "weak": false,
+   "shape": {
+    "type": "capsule",
+    "size": [
+     0.06,
+     0.38
+    ],
+    "offset": [
+     0.027,
+     -0.127,
+     0.0
+    ]
+   }
+  },
+  "hand_l": {
+   "hp": 20,
+   "armour": 2,
+   "weak": false,
+   "shape": {
+    "type": "sphere",
+    "size": [
+     0.06
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ]
+   }
+  },
+  "leg_l_upper": {
+   "hp": 70,
+   "armour": 5,
+   "weak": false,
+   "shape": {
+    "type": "capsule",
+    "size": [
+     0.09,
+     0.615
+    ],
+    "offset": [
+     0.005,
+     -0.217,
+     0.0
+    ]
+   }
+  },
+  "leg_l_lower": {
+   "hp": 60,
+   "armour": 5,
+   "weak": false,
+   "shape": {
+    "type": "capsule",
+    "size": [
+     0.075,
+     0.57
+    ],
+    "offset": [
+     0.005,
+     -0.21,
+     0.0
+    ]
+   }
+  },
+  "foot_l": {
+   "hp": 30,
+   "armour": 4,
+   "weak": false,
+   "shape": {
+    "type": "box",
+    "size": [
+     0.12,
+     0.11,
+     0.3
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0.06
+    ]
+   }
+  },
+  "arm_r_upper": {
+   "hp": 45,
+   "armour": 4,
+   "weak": false,
+   "shape": {
+    "type": "capsule",
+    "size": [
+     0.065,
+     0.43
+    ],
+    "offset": [
+     -0.031,
+     -0.147,
+     0.0
+    ]
+   }
+  },
+  "arm_r_fore": {
+   "hp": 40,
+   "armour": 4,
+   "weak": false,
+   "shape": {
+    "type": "capsule",
+    "size": [
+     0.06,
+     0.38
+    ],
+    "offset": [
+     -0.027,
+     -0.127,
+     0.0
+    ]
+   }
+  },
+  "hand_r": {
+   "hp": 20,
+   "armour": 2,
+   "weak": false,
+   "shape": {
+    "type": "sphere",
+    "size": [
+     0.06
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0
+    ]
+   }
+  },
+  "leg_r_upper": {
+   "hp": 70,
+   "armour": 5,
+   "weak": false,
+   "shape": {
+    "type": "capsule",
+    "size": [
+     0.09,
+     0.615
+    ],
+    "offset": [
+     -0.005,
+     -0.217,
+     0.0
+    ]
+   }
+  },
+  "leg_r_lower": {
+   "hp": 60,
+   "armour": 5,
+   "weak": false,
+   "shape": {
+    "type": "capsule",
+    "size": [
+     0.075,
+     0.57
+    ],
+    "offset": [
+     -0.005,
+     -0.21,
+     0.0
+    ]
+   }
+  },
+  "foot_r": {
+   "hp": 30,
+   "armour": 4,
+   "weak": false,
+   "shape": {
+    "type": "box",
+    "size": [
+     0.12,
+     0.11,
+     0.3
+    ],
+    "offset": [
+     0,
+     -0.05,
+     0.06
+    ]
+   }
+  }
+ },
+ "actions": {
+  "dodge": {
+   "windup_ticks": 1,
+   "active_ticks": 13,
+   "recover_ticks": 3,
+   "reach": 5.4,
+   "arc_deg": 0
+  },
+  "reload_or_vent": {
+   "windup_ticks": 0,
+   "active_ticks": 45,
+   "recover_ticks": 0,
+   "reach": 0,
+   "arc_deg": 0
+  },
+  "interact": {
+   "windup_ticks": 0,
+   "active_ticks": 20,
+   "recover_ticks": 0,
+   "reach": 1.2,
+   "arc_deg": 60
+  },
+  "stagger": {
+   "windup_ticks": 0,
+   "active_ticks": 20,
+   "recover_ticks": 0,
+   "reach": 0,
+   "arc_deg": 0
+  },
+  "fire_driver": {
+   "windup_ticks": 0,
+   "active_ticks": 4,
+   "recover_ticks": 4,
+   "reach": 40,
+   "arc_deg": 1.5
+  },
+  "alt_driver": {
+   "windup_ticks": 12,
+   "active_ticks": 4,
+   "recover_ticks": 10,
+   "reach": 40,
+   "arc_deg": 1.5
+  },
+  "fire_cutter": {
+   "windup_ticks": 0,
+   "active_ticks": 4,
+   "recover_ticks": 4,
+   "reach": 26.0,
+   "arc_deg": 2.0
+  },
+  "alt_cutter": {
+   "windup_ticks": 12,
+   "active_ticks": 4,
+   "recover_ticks": 10,
+   "reach": 26.0,
+   "arc_deg": 40.0
+  },
+  "fire_arc": {
+   "windup_ticks": 0,
+   "active_ticks": 4,
+   "recover_ticks": 4,
+   "reach": 22,
+   "arc_deg": 8
+  },
+  "alt_arc": {
+   "windup_ticks": 12,
+   "active_ticks": 4,
+   "recover_ticks": 10,
+   "reach": 9,
+   "arc_deg": 360
+  },
+  "spawn": {
+   "windup_ticks": 0,
+   "active_ticks": 40,
+   "recover_ticks": 0,
+   "reach": 0,
+   "arc_deg": 0
+  },
+  "shutdown": {
+   "windup_ticks": 0,
+   "active_ticks": 70,
+   "recover_ticks": 0,
+   "reach": 0,
+   "arc_deg": 0
+  }
+ },
+ "sockets": [
+  "muzzle",
+  "grip_l",
+  "head_lamp",
+  "sole_l",
+  "sole_r"
+ ]
+}

@@ -1,0 +1,3 @@
+BUILD windows mode=toy size=100MB budget=250MB time=4s (toy build: holds the dev arena and stand-in bodies, 20 dev references, not for shipping)
+BUILD linux mode=toy size=73MB budget=250MB time=4s (toy build: holds the dev arena and stand-in bodies, 20 dev references, not for shipping)
+BUILD OK

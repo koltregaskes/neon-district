@@ -1,0 +1,106 @@
+{
+  "_about": "Every gameplay and feel number lives here. Times are ticks at 60 a second unless a name says seconds. Distances are metres, angles degrees unless a name says rad.",
+  "version": 1,
+  "player": {
+    "hp": 100,
+    "speed": 6.6,
+    "accel": 70.0,
+    "decel": 90.0,
+    "fire_move_mult": 0.82,
+    "charge_move_mult": 0.6,
+    "turn_rate_rad": 26.0,
+    "muzzle_height": 1.25,
+    "muzzle_forward": 0.55,
+    "aim_min_dist": 0.9,
+    "aim_pitch_limit": 0.75,
+    "hurt_invuln": 36,
+    "hurt_knockback": 5.0,
+    "buffer": 8,
+    "dodge": {"startup": 1, "active": 13, "recover": 3, "distance": 5.4, "invuln_from": 0, "invuln_to": 11, "cooldown": 22, "ease": 0.55}
+  },
+  "combat": {
+    "armour_glance": 0.18,
+    "weak_mult": 1.6,
+    "break_core_frac": 0.2,
+    "break_vent": 0.4,
+    "break_stagger": 22,
+    "poise_regen_per_tick": 0.35,
+    "poise_regen_delay": 50,
+    "stagger_ticks": 34,
+    "leg_speed": [1.0, 0.8, 0.5, 0.22, 0.0],
+    "leg_turn": [1.0, 0.85, 0.6, 0.35, 0.2],
+    "blind_refresh": 50,
+    "blind_error": 2.6,
+    "blind_lock_early": 14,
+    "track_lock_ticks": 9,
+    "shutdown_ticks": 70,
+    "cell_fuse": 48,
+    "cell_radius": 4.2,
+    "cell_damage_player": 30,
+    "cell_damage_core": 140,
+    "cell_damage_parts": 45,
+    "shock_decay_per_tick": 0.25,
+    "shock_blind_ticks": 150,
+    "shock_slow_ticks": 120,
+    "shock_slow_mult": 0.45,
+    "attack_tokens": 2,
+    "token_cooldown": 30,
+    "separation_radius_mult": 1.15,
+    "separation_strength": 6.0,
+    "spawn_ticks": 40,
+    "corpse_ticks": 600
+  },
+  "weapons": [
+    {
+      "id": "cutter", "name": "Rivet cutter", "family": "cut",
+      "cool_delay": 26, "cool_rate": 0.011, "overheat_lock": 105, "vent_ticks": 44, "switch_ticks": 12,
+      "primary": {"interval": 5, "charge": 0, "damage": 7.0, "pen": 1, "speed": 78.0, "range": 26.0, "radius": 0.06, "pierce": 0, "pellets": 1, "fan": 0.0,
+        "spread": 0.010, "bloom": 0.005, "bloom_max": 0.045, "heat": 0.03, "knock": 3.0, "limb_mult": 1.7, "core_mult": 1.0, "shock": 0.0,
+        "hitstop": 0, "recoil": 0.22, "trauma": 0.035, "push": 0.0, "flash": 0.7},
+      "alt": {"interval": 26, "charge": 15, "damage": 46.0, "pen": 1, "speed": 40.0, "range": 13.0, "radius": 0.85, "pierce": 4, "pellets": 1, "fan": 0.0,
+        "spread": 0.0, "bloom": 0.02, "bloom_max": 0.045, "heat": 0.3, "knock": 26.0, "limb_mult": 2.4, "core_mult": 0.6, "shock": 0.0,
+        "hitstop": 2, "recoil": 0.9, "trauma": 0.22, "push": 2.5, "flash": 1.6}
+    },
+    {
+      "id": "driver", "name": "Ram driver", "family": "punch",
+      "cool_delay": 40, "cool_rate": 0.009, "overheat_lock": 130, "vent_ticks": 50, "switch_ticks": 14,
+      "primary": {"interval": 34, "charge": 0, "damage": 62.0, "pen": 3, "speed": 110.0, "range": 34.0, "radius": 0.1, "pierce": 1, "pellets": 1, "fan": 0.0,
+        "spread": 0.004, "bloom": 0.03, "bloom_max": 0.06, "heat": 0.2, "knock": 45.0, "limb_mult": 1.0, "core_mult": 1.0, "shock": 0.0,
+        "hitstop": 3, "recoil": 1.0, "trauma": 0.3, "push": 3.5, "flash": 2.0},
+      "alt": {"interval": 50, "charge": 34, "damage": 150.0, "pen": 5, "speed": 140.0, "range": 40.0, "radius": 0.16, "pierce": 3, "pellets": 1, "fan": 0.0,
+        "spread": 0.0, "bloom": 0.05, "bloom_max": 0.06, "heat": 0.55, "knock": 120.0, "limb_mult": 1.0, "core_mult": 1.0, "shock": 0.0,
+        "hitstop": 5, "recoil": 1.8, "trauma": 0.5, "push": 6.0, "flash": 3.0}
+    },
+    {
+      "id": "arc", "name": "Arc caster", "family": "disrupt",
+      "cool_delay": 30, "cool_rate": 0.012, "overheat_lock": 100, "vent_ticks": 40, "switch_ticks": 12,
+      "primary": {"interval": 9, "charge": 0, "damage": 4.0, "pen": 9, "speed": 46.0, "range": 16.0, "radius": 0.22, "pierce": 0, "pellets": 1, "fan": 0.0,
+        "spread": 0.02, "bloom": 0.004, "bloom_max": 0.05, "heat": 0.05, "knock": 8.0, "limb_mult": 1.0, "core_mult": 1.0, "shock": 22.0,
+        "hitstop": 0, "recoil": 0.15, "trauma": 0.03, "push": 0.0, "flash": 0.9},
+      "alt": {"interval": 40, "charge": 22, "damage": 10.0, "pen": 9, "speed": 30.0, "range": 12.0, "radius": 1.6, "pierce": 6, "pellets": 1, "fan": 0.0,
+        "spread": 0.0, "bloom": 0.02, "bloom_max": 0.05, "heat": 0.4, "knock": 40.0, "limb_mult": 1.0, "core_mult": 1.0, "shock": 100.0,
+        "hitstop": 2, "recoil": 0.7, "trauma": 0.2, "push": 1.5, "flash": 1.8}
+    }
+  ],
+  "feel": {
+    "hitstop": {"part_break": 3, "kill": 5, "player_hurt": 5, "explosion": 5, "max": 8},
+    "impact_frame_ticks": 2,
+    "trauma": {"part_break": 0.32, "kill": 0.55, "player_hurt": 0.6, "explosion": 0.8, "strike_near": 0.25, "dodge": 0.05, "glance": 0.01},
+    "telegraph": {"min_warning": 24, "flash_ticks": 5}
+  },
+  "camera": {
+    "yaw": 32.0, "pitch": 40.0, "fov": 26.0, "distance": 30.0,
+    "lead_frac": 0.24, "lead_max": 4.5,
+    "follow_halflife_s": 0.10, "lead_halflife_s": 0.16,
+    "trauma_decay_per_s": 1.5, "shake_power": 2.0,
+    "shake_offset": 0.45, "shake_pitch_deg": 0.7, "shake_roll_deg": 1.1, "shake_freq_hz": 19.0,
+    "recoil_kick": 0.16, "recoil_return_halflife_s": 0.06,
+    "cutout_radius_px_frac": 0.13
+  },
+  "input": {
+    "move_deadzone": 0.18, "move_outer": 0.95, "move_curve": 1.35,
+    "aim_deadzone": 0.28, "aim_outer": 0.95,
+    "aim_distance": 9.0,
+    "assist": {"magnet_cone": 9.0, "friction_cone": 15.0, "friction": 0.42, "range": 22.0, "stick_turn_rate_rad": 30.0, "small_part_bias": 0.6}
+  }
+}

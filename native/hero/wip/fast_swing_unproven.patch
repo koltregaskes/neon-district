@@ -1,0 +1,27 @@
+diff --git a/native/hero/body/fitter_solver.gd b/native/hero/body/fitter_solver.gd
+index 4f3a605..da8bc09 100644
+--- a/native/hero/body/fitter_solver.gd
++++ b/native/hero/body/fitter_solver.gd
+@@ -485,6 +485,9 @@ func _pose_foot(i: int, f: Foot, vdir: Vector3, base: float) -> void:
+ 			var pp: float = wf * _wr("sw_p", u, false) + wb * float(g["back_roll"]) * _cu(sh["back"]["sw_p"], u)
+ 			# the foot leaves and meets the ground with no speed over it, whatever the captured arc does at its ends
+ 			s = lerpf(s, 1.0, _sm((u - 0.76) / 0.24)) * _sm(u / 0.06)
++			# faster than the captured runs go, the foot crosses three metres in a quarter of a second: only the
++			# gentlest possible curve (least jerk) keeps its start and landing from snapping
++			s = lerpf(s, side_s, _sm((vh.length() - 5.0) / 2.5))
+ 			f.s = clampf(s, 0.0, 1.0)
+ 			var amp_h := lerpf(clampf(dist / float(g["full_step_len"]), 0.25, 1.0), 1.0, _rw)
+ 			f.ankle = f.lift_p.lerp(end, s) + Vector3.UP * ((L1 + L2) * hh * amp_h * float(g["swing_h"]) + 0.012 * sin(PI * u))
+diff --git a/native/hero/treadmill/sequences.gd b/native/hero/treadmill/sequences.gd
+index d90f0e5..1fbd2e6 100644
+--- a/native/hero/treadmill/sequences.gd
++++ b/native/hero/treadmill/sequences.gd
+@@ -57,7 +57,7 @@ static func run(cmds: Array, start := Vector3.ZERO, facing0 := 0.0) -> Array:
+ 	return out
+ 
+ static func names() -> Array:
+-	return ["gate2", "dirs_creep", "dirs_walk", "dirs_jog", "dirs_sprint", "starts_stops", "pivots", "turn_in_place", "actions", "review"]
++	return ["gate2", "dirs_creep", "dirs_walk", "dirs_jog", "dirs_sprint", "starts_stops", "pivots", "turn_in_place", "actions", "review", "dirs_max", "dirs_over"]
+ 
+ static func dirs(speed: float) -> Array:
+ 	# every movement direction relative to a fixed aim (yaw 0), 45 degrees apart, with a stop between each

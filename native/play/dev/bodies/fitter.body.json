@@ -1,0 +1,49 @@
+{
+  "_about": "Stand-in body data for the player, in the version 1.1 body contract. Deleted once the real file passes the checker.",
+  "id": "fitter",
+  "radius": 0.38,
+  "height": 1.8,
+  "mass": 85,
+  "max_speed": 6.6,
+  "turn_rate": 26.0,
+  "parts": {
+    "torso": {
+      "hp": 100,
+      "armour": 0,
+      "weak": false,
+      "shape": {
+        "type": "capsule",
+        "size": [
+          0.36,
+          1.8
+        ],
+        "offset": [
+          0,
+          0.9,
+          0
+        ]
+      }
+    }
+  },
+  "actions": {
+    "dodge": {"windup_ticks": 1, "active_ticks": 13, "recover_ticks": 3, "reach": 5.4, "arc_deg": 0},
+    "spawn": {"windup_ticks": 0, "active_ticks": 40, "recover_ticks": 0, "reach": 0, "arc_deg": 0},
+    "stagger": {"windup_ticks": 0, "active_ticks": 20, "recover_ticks": 0, "reach": 0, "arc_deg": 0},
+    "shutdown": {"windup_ticks": 0, "active_ticks": 70, "recover_ticks": 0, "reach": 0, "arc_deg": 0},
+    "fire_cutter": {"windup_ticks": 0, "active_ticks": 4, "recover_ticks": 4, "reach": 0, "arc_deg": 0},
+    "alt_cutter": {"windup_ticks": 12, "active_ticks": 4, "recover_ticks": 10, "reach": 0, "arc_deg": 0},
+    "fire_driver": {"windup_ticks": 0, "active_ticks": 4, "recover_ticks": 4, "reach": 0, "arc_deg": 0},
+    "alt_driver": {"windup_ticks": 12, "active_ticks": 4, "recover_ticks": 10, "reach": 0, "arc_deg": 0},
+    "fire_arc": {"windup_ticks": 0, "active_ticks": 4, "recover_ticks": 4, "reach": 0, "arc_deg": 0},
+    "alt_arc": {"windup_ticks": 12, "active_ticks": 4, "recover_ticks": 10, "reach": 0, "arc_deg": 0},
+    "reload_or_vent": {"windup_ticks": 0, "active_ticks": 45, "recover_ticks": 0, "reach": 0, "arc_deg": 0},
+    "interact": {"windup_ticks": 0, "active_ticks": 20, "recover_ticks": 0, "reach": 0, "arc_deg": 0}
+  },
+  "sockets": [
+    "muzzle",
+    "grip_l",
+    "head_lamp",
+    "sole_l",
+    "sole_r"
+  ]
+}

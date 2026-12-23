@@ -1,0 +1,188 @@
+{
+ "_doc": "Motion data for the fitter's body. Metres, seconds, degrees. Tuned by looking at treadmill clips; the simulation never reads this file.",
+ "gait": {
+  "v_min": 0.3,
+  "cad0": 1.14,
+  "cad1": 0.485,
+  "duty0": 0.7,
+  "duty1": 0.05,
+  "duty_min": 0.5,
+  "duty_max": 0.68,
+  "reach_fwd": 0.72,
+  "reach_back": 0.5,
+  "reach_side": 0.42,
+  "width": 0.125,
+  "width_side": 0.19,
+  "lift0": 0.05,
+  "lift1": 0.04,
+  "lift_max": 0.26,
+  "heel_strike": 16.0,
+  "heel_strike_run": 3.0,
+  "toe_off": 34.0,
+  "toe_off_run": 48.0,
+  "kick_run": 38.0,
+  "run_lo": 2.2,
+  "run_hi": 3.4,
+  "bob_walk": 0.018,
+  "bob_run": 0.038,
+  "sway_walk": 0.024,
+  "sway_run": 0.008,
+  "roll_walk": 3.5,
+  "roll_run": 2.0,
+  "yaw_walk": 5.0,
+  "yaw_run": 9.0,
+  "crouch_idle": 0.05,
+  "crouch_walk": 0.03,
+  "crouch_run": 0.075,
+  "lean_v": 2.2,
+  "lean_a": 0.9,
+  "lean_max": 16.0,
+  "idle_step_T": 0.3,
+  "idle_err": 0.11,
+  "idle_yaw_err": 32.0,
+  "settle_err": 0.035,
+  "settle_after": 0.45,
+  "stance_stagger": 0.035,
+  "toe_flare": 5.0,
+  "duty_run0": 0.38,
+  "duty_run1": 0.03,
+  "back_roll": 0.6,
+  "back_lift": 0.05,
+  "side_lift": 0.07,
+  "full_step_speed": 1.2,
+  "full_step_len": 0.9,
+  "swing_h": 1.0,
+  "run_trail": 0.14,
+  "pel_h_scale": 1.0,
+  "pel_h_off": 0.0,
+  "pel_roll_scale": 1.0,
+  "pel_yaw_scale": 1.0
+ },
+ "body": {
+  "twist_max": 70.0,
+  "hips_max": 44.0,
+  "torso_band": 10.0,
+  "hips_omega": 9.0,
+  "torso_omega": 16.0,
+  "head_omega": 26.0,
+  "head_yaw_max": 70.0,
+  "aim_pitch_max": 38.0,
+  "torso_pitch_share": 0.4,
+  "aim_origin_y": 0.28,
+  "aim_near": 1.5,
+  "aim_slew": 1080
+ },
+ "weapons": {
+  "driver": {
+   "family": "punch",
+   "grip": [
+    -0.165,
+    -0.33,
+    0.1
+   ],
+   "torso_yaw": -16.0,
+   "grip_rake": 10.0,
+   "ready_pitch": -32.0,
+   "ready_yaw": 26.0,
+   "ready_grip": [
+    -0.12,
+    -0.36,
+    0.08
+   ],
+   "pole_r": [
+    -0.55,
+    -0.25,
+    -0.8
+   ],
+   "pole_l": [
+    0.75,
+    -0.65,
+    -0.15
+   ],
+   "recoil": {
+    "kick": 0.07,
+    "rise": 1.4,
+    "twist": 3.0,
+    "pitch": 2.2,
+    "k": 260.0,
+    "c": 20.0,
+    "body_k": 120.0,
+    "body_c": 13.0
+   }
+  },
+  "cutter": {
+   "family": "cut",
+   "grip": [
+    -0.165,
+    -0.33,
+    0.1
+   ],
+   "torso_yaw": -16.0,
+   "grip_rake": 10.0,
+   "ready_pitch": -32.0,
+   "ready_yaw": 26.0,
+   "ready_grip": [
+    -0.12,
+    -0.36,
+    0.08
+   ],
+   "pole_r": [
+    -0.55,
+    -0.25,
+    -0.8
+   ],
+   "pole_l": [
+    0.75,
+    -0.65,
+    -0.15
+   ],
+   "recoil": {
+    "kick": 0.012,
+    "rise": 0.3,
+    "twist": 0.6,
+    "pitch": 0.4,
+    "k": 520,
+    "c": 30,
+    "body_k": 200,
+    "body_c": 22
+   }
+  },
+  "arc": {
+   "family": "disrupt",
+   "grip": [
+    -0.165,
+    -0.33,
+    0.1
+   ],
+   "torso_yaw": -16.0,
+   "grip_rake": 10.0,
+   "ready_pitch": -32.0,
+   "ready_yaw": 26.0,
+   "ready_grip": [
+    -0.12,
+    -0.36,
+    0.08
+   ],
+   "pole_r": [
+    -0.55,
+    -0.25,
+    -0.8
+   ],
+   "pole_l": [
+    0.75,
+    -0.65,
+    -0.15
+   ],
+   "recoil": {
+    "kick": 0.035,
+    "rise": 1.5,
+    "twist": 1.5,
+    "pitch": 0.9,
+    "k": 150,
+    "c": 11,
+    "body_k": 70,
+    "body_c": 9
+   }
+  }
+ }
+}
