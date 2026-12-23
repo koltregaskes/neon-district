@@ -109,6 +109,80 @@
     "body_k": 120.0,
     "body_c": 13.0
    }
+  },
+  "plate_cutter": {
+   "family": "cut",
+   "grip": [
+    -0.165,
+    -0.33,
+    0.1
+   ],
+   "torso_yaw": -16.0,
+   "grip_rake": 10.0,
+   "ready_pitch": -32.0,
+   "ready_yaw": 26.0,
+   "ready_grip": [
+    -0.12,
+    -0.36,
+    0.08
+   ],
+   "pole_r": [
+    -0.55,
+    -0.25,
+    -0.8
+   ],
+   "pole_l": [
+    0.75,
+    -0.65,
+    -0.15
+   ],
+   "recoil": {
+    "kick": 0.012,
+    "rise": 0.3,
+    "twist": 0.6,
+    "pitch": 0.4,
+    "k": 520,
+    "c": 30,
+    "body_k": 200,
+    "body_c": 22
+   }
+  },
+  "arc_caster": {
+   "family": "disrupt",
+   "grip": [
+    -0.165,
+    -0.33,
+    0.1
+   ],
+   "torso_yaw": -16.0,
+   "grip_rake": 10.0,
+   "ready_pitch": -32.0,
+   "ready_yaw": 26.0,
+   "ready_grip": [
+    -0.12,
+    -0.36,
+    0.08
+   ],
+   "pole_r": [
+    -0.55,
+    -0.25,
+    -0.8
+   ],
+   "pole_l": [
+    0.75,
+    -0.65,
+    -0.15
+   ],
+   "recoil": {
+    "kick": 0.035,
+    "rise": 2.4,
+    "twist": 1.5,
+    "pitch": 1.2,
+    "k": 150,
+    "c": 11,
+    "body_k": 70,
+    "body_c": 9
+   }
   }
  }
 }

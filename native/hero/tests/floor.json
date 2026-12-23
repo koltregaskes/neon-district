@@ -1,4 +1,22 @@
 {
- "_doc": "The measured floor. Thresholds are read-only once written: add checks freely, never loosen one.",
- "nan": ["max", 0]
+ "_note": "The floor. Thresholds may be tightened, never loosened. Measured by hero/tests/measure.gd over every treadmill sequence.",
+ "nan": ["max", 0],
+ "deterministic": ["eq", 1],
+ "cold_start_failures": ["max", 0],
+ "slide_mm_frame": ["max", 25.0],
+ "penetration_mm": ["max", 1.0],
+ "float_mm": ["max", 2.0],
+ "airborne_walk_frames": ["max", 0],
+ "joint_gap_mm": ["max", 0.5],
+ "hand_gap_mm": ["max", 0.5],
+ "hand_drift_mm": ["max", 0.5],
+ "aim_err_deg": ["max", 2.0],
+ "knee_min_deg": ["min", 5.0],
+ "knee_max_deg": ["max", 155.0],
+ "elbow_min_deg": ["min", 20.0],
+ "elbow_max_deg": ["max", 150.0],
+ "wrist_max_deg": ["max", 110.0],
+ "twist_max_deg": ["max", 72.0],
+ "pop_cm": ["max", 16.0],
+ "solve_us_per_frame": ["max", 400.0]
 }

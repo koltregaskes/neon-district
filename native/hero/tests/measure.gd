@@ -33,6 +33,7 @@ func _init() -> void:
 	var all_ok := true
 	var n_frames := 0
 	var t_solve := 0
+	var cold_log: Array = []
 	for name in Seq.names():
 		if only != "" and name != only:
 			continue
@@ -54,6 +55,7 @@ func _init() -> void:
 			for key in ["slide_mm_frame", "penetration_mm", "float_mm", "joint_gap_mm", "aim_err_deg", "knee_min_deg", "pop_cm"]:
 				if not _ok(key, mc[key]):
 					cold_bad += 1.0
+					cold_log.append("%s from %d: %s %.2f %s" % [name, k, key, mc[key], str(mc.get(key.replace("_cm", "").replace("_mm_frame", "").replace("_deg", "").replace("_err", "") + "_at", ""))])
 			cold_runs += 1
 			k += 53
 		m["cold_start_failures"] = cold_bad
@@ -64,6 +66,7 @@ func _init() -> void:
 				if not worst.has(key) or _worse(key, m[key], worst[key]):
 					worst[key] = m[key]
 	report["worst"] = worst
+	report["cold_log"] = cold_log
 	report["frames"] = n_frames
 	report["solve_us_per_frame"] = float(t_solve) / maxf(n_frames, 1) * 0.5   # measure() also does the measuring; solve share is timed below
 	# clean timing of solve() alone

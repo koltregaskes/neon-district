@@ -317,13 +317,20 @@ func _cold(pos: Vector3, vh: Vector3, speed: float, hyaw: float) -> void:
 		var fz := vdir.dot(_yawb(yaw) * Vector3.BACK)
 		if ph < _duty:
 			var a := ph / _duty
-			_land(f, home + vh * Tst * (0.5 - a), yaw)
+			_land(f, home + vh * Tst * (0.5 - a) - vdir * (float(g["run_trail"]) * _rw), yaw)
 			f.a = a
 		else:
 			var u := (ph - _duty) / (1.0 - _duty)
 			f.planted = false
 			f.u = u
-			var lp := home - vh * (u * Tsw) - vh * Tst * 0.5
+			f.s = u
+			f.T = Tsw
+			f.t_rem = (1.0 - u) * Tsw
+			f.yaw = yaw
+			var trail := vdir * (float(g["run_trail"]) * _rw)
+			var land := _home(i, pos + vh * f.t_rem, hyaw, w) + vh * (Tst * 0.5) - trail
+			f.p0 = Vector3(land.x, _gh(land.x, land.z, pos.y) + ankle_h, land.z)
+			var lp := home - vh * (u * Tsw) - vh * Tst * 0.5 - trail
 			f.lift_pitch = _stance_pitch(1.0, fz)
 			f.lift_p = _foot_ankle(i, lp, yaw, f.lift_pitch)
 			f.lift_yaw = yaw
