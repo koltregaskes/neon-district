@@ -85,6 +85,7 @@ func _ready() -> void:
 	_debris()
 	_rain()
 	_actors()
+	if Capture.args.has("faction") and actors.has("machine") and actors.has("player"): _faction_test()
 	_camera()
 	apply_shot("establish")
 	if Capture.args.has("noglow"): env.glow_enabled = false
@@ -758,6 +759,28 @@ func _actors() -> void:
 		actors["player"] = f
 		spot(Vector3(5.5, 6.5, 5.0), Vector3(2.6, 1.0, 1.4), Color(1.0, 0.88, 0.72), 12.0, 13.0, 24.0, true, 0.25).spot_angle_attenuation = 2.0
 		spot(Vector3(0.5, 5.5, -3.0), Vector3(2.6, 1.2, 1.4), Color(0.35, 0.8, 1.0), 18.0, 12.0, 22.0, false, 0.3).spot_angle_attenuation = 2.0
+
+func _retint(root: Node, from_lo: float, from_hi: float, to: Color) -> void:
+	# colour test only: gives one body its own copies of the paints whose hue lies in a range, in a new colour
+	if root is MeshInstance3D:
+		for i in root.get_surface_override_material_count():
+			var m := root.get_surface_override_material(i)
+			if m == null: m = root.mesh.surface_get_material(i)
+			if m is ShaderMaterial:
+				var t = m.get_shader_parameter("tint")
+				if t is Color and t.s > 0.45 and t.h >= from_lo and t.h <= from_hi:
+					var d: ShaderMaterial = m.duplicate()
+					d.set_shader_parameter("tint", to)
+					root.set_surface_override_material(i, d)
+	for c in root.get_children(): _retint(c, from_lo, from_hi, to)
+
+func _faction_test() -> void:
+	var f: String = Capture.args.get("faction", "")
+	if f == "b":      # machines take the orange, player goes pale with warm accents left alone
+		_retint(actors["machine"], 0.1, 0.2, Color(0.85, 0.3, 0.06))
+		_retint(actors["player"], 0.0, 0.1, Color(0.72, 0.74, 0.7))
+	elif f == "c":    # player in yellow-green, machines stay utility yellow
+		_retint(actors["player"], 0.0, 0.1, Color(0.62, 0.78, 0.12))
 
 func _camera() -> void:
 	cam = Camera3D.new()
