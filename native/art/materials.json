@@ -406,7 +406,7 @@
    "metallic_set": 0.0,
    "rough_mul": 0.9,
    "emission": "#fff1d6",
-   "emission_energy": 8.0,
+   "emission_energy": 5.0,
    "wear": 0.0,
    "grime": 0.0,
    "avg_luma": 0.0628
