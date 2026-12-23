@@ -69,18 +69,21 @@ func _action_pose(state: Dictionary) -> Dictionary:
 	var time: float = state.get("time", 0.0)
 	if a == &"lance": return _lance(state, tk, time)
 	if a == &"slam": return _slam(tk, time)
-	if a == &"stagger": return _stagger(tk, time, state.get("seed", 0))
+	# one-phase actions are keyed on their progress alone, so they stretch to whatever length the game runs them at
+	var u: float = clampf(state.get("action_t", 0.0), 0.0, 1.0)
+	if a == &"stagger": return _stagger(u * 71.0, time, state.get("seed", 0))
 	if a == &"ram": return _ram(tk)
+	tk = u * (95.0 if a == &"spawn" else 119.0)
 	if a == &"spawn": return _parked(1.0 - sm(18.0, 84.0, tk), sin(time * 31.0) * 0.012 * sm(10.0, 24.0, tk) * (1.0 - sm(30.0, 60.0, tk)))
 	if a == &"shutdown": return _parked(sm(8.0, 104.0, tk), 0.0)
 	return {}
 
 func _ram(tk: float) -> Dictionary:
-	## 30 ticks of wind-up, 40 active, 36 of recovery. With both tools gone it has only its weight left: it sits
+	## 50 ticks of wind-up, 16 active, 50 of recovery. With both tools gone it has only its weight left: it sits
 	## back on its rear legs, drops its nose, and drives through behind its front frame.
-	var back := sm(0.0, 20.0, tk)
-	var drive := sm(20.0, 40.0, tk)
-	var ret := sm(72.0, 105.0, tk)
+	var back := sm(0.0, 34.0, tk)
+	var drive := sm(38.0, 60.0, tk)
+	var ret := sm(72.0, 115.0, tk)
 	var A_pos := Vector3(0.0, -0.12, -0.26); var A_rot := Vector3(-0.07, 0.0, 0.0)
 	var S_pos := Vector3(0.0, -0.20, 0.28); var S_rot := Vector3(0.13, 0.0, 0.0)
 	var o := {}
@@ -137,7 +140,7 @@ static func _fall(u: float) -> float:
 	return a / (a + pow(1.0 - u, 1.5))
 
 func _slam(tk: float, time: float) -> Dictionary:
-	## 54 ticks of wind-up, 12 active, 62 of recovery. The machine rears, front feet off the ground and
+	## 54 ticks of wind-up, 10 active, 64 of recovery. The machine rears, front feet off the ground and
 	## arms thrown up, hangs there, then drops everything it has. The feet land four ticks into the
 	## active window and stay where they land; it walks them home while it recovers.
 	var rear := sm(4.0, 40.0, tk)
@@ -167,13 +170,13 @@ func _slam(tk: float, time: float) -> Dictionary:
 func _stagger(tk: float, time: float, seed_i: int) -> Dictionary:
 	## 8, 30, 34 ticks. Knocked off its line: the body drops and twists away, tools sag, then it gathers itself.
 	var side := 1.0 if (seed_i % 2) == 0 else -1.0
-	var k := sm(0.0, 11.0, tk) * (1.0 - sm(40.0, 71.0, tk))
-	var wob := sin(time * 23.0) * 0.05 * sm(6.0, 14.0, tk) * (1.0 - sm(20.0, 38.0, tk))
+	var k := sm(0.0, 16.0, tk) * (1.0 - sm(40.0, 71.0, tk))
+	var wob := sin(time * 17.0) * 0.03 * sm(8.0, 18.0, tk) * (1.0 - sm(22.0, 40.0, tk))
 	var o := {}
 	o["body_pos"] = Vector3(0.06 * side, -0.17, -0.12) * (k + wob)
 	o["body_rot"] = Vector3(0.10, 0.05 * side, 0.09 * side) * (k + wob)
 	o["head"] = Vector2(0.3 * side, -0.45) * k
-	o["arms"] = {"w": sm(0.0, 20.0, tk) * (1.0 - sm(40.0, 71.0, tk)), "l": KL["stagger"], "r": KR["stagger"]}
+	o["arms"] = {"w": sm(0.0, 26.0, tk) * (1.0 - sm(40.0, 71.0, tk)), "l": KL["stagger"], "r": KR["stagger"]}
 	return o
 
 func _lamp_gain(lamp: String, mode: StringName, state: Dictionary, time: float) -> float:

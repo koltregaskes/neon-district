@@ -616,12 +616,12 @@ BODY = {
     },
     "actions": {
         "lance": {"windup_ticks": 38, "active_ticks": 10, "recover_ticks": 44, "reach": 3.1, "arc_deg": 36},
-        "slam": {"windup_ticks": 54, "active_ticks": 12, "recover_ticks": 62, "reach": 2.6, "arc_deg": 130},
-        "ram": {"windup_ticks": 30, "active_ticks": 40, "recover_ticks": 36, "reach": 2.2, "arc_deg": 40},
+        "slam": {"windup_ticks": 54, "active_ticks": 10, "recover_ticks": 64, "reach": 2.6, "arc_deg": 130},
+        "ram": {"windup_ticks": 50, "active_ticks": 16, "recover_ticks": 50, "reach": 2.2, "arc_deg": 40},
         # one-phase actions: the phase is "active" and its progress runs from 0 to 1 once
-        "stagger": {"windup_ticks": 0, "active_ticks": 72, "recover_ticks": 0, "reach": 0.0, "arc_deg": 0},
-        "spawn": {"windup_ticks": 0, "active_ticks": 96, "recover_ticks": 0, "reach": 0.0, "arc_deg": 0},
-        "shutdown": {"windup_ticks": 0, "active_ticks": 120, "recover_ticks": 0, "reach": 0.0, "arc_deg": 0},
+        "stagger": {"windup_ticks": 0, "active_ticks": 50, "recover_ticks": 0, "reach": 0.0, "arc_deg": 0},
+        "spawn": {"windup_ticks": 0, "active_ticks": 64, "recover_ticks": 0, "reach": 0.0, "arc_deg": 0},
+        "shutdown": {"windup_ticks": 0, "active_ticks": 100, "recover_ticks": 0, "reach": 0.0, "arc_deg": 0},
     },
     "sockets": ["eye_socket", "beacon_socket", "tool_l_tip", "tool_r_tip"],
 }
