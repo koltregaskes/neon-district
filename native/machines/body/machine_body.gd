@@ -57,7 +57,7 @@ class Chain:
 	# leg
 	var home: Vector3; var ank_h: float; var off_walk: float; var off_trot: float; var diag: Chain
 	var plant: Vector3; var plant_yaw: float
-	var swing: bool; var sw_t: float; var sw_dur := 0.3; var sw_y0: float; var limp_t := 9.0; var use_prev := 2
+	var swing: bool; var sw_t: float; var sw_dur := 0.3; var sw_y0: float; var limp_t := 9.0; var use_prev := 2; var sw_tv := Vector3.ZERO
 	var sw_from: Vector3; var sw_from_yaw: float; var sw_to: Vector3; var sw_to_yaw: float
 	var done: bool; var pos: Vector3; var rpos: Vector3; var yaw: float
 	var contact := true; var drag: bool; var gone: bool; var use := 2
@@ -613,10 +613,14 @@ func _gait(delta: float, cont: bool, v_loc: Vector3, act: Dictionary) -> void:
 					var g := 1.0 if L.sw_t < 0.5 else 1.0 - smoothstep(0.5, 0.8, L.sw_t)
 					if L.sw_t > delta / L.sw_dur * 1.5:
 						# the landing spot follows the plan, but only as fast as a plan can honestly change
-						L.sw_to = L.sw_to.move_toward(L.sw_to.lerp(to_new, g), (eff * 1.5 + 2.5) * delta)
+						L.sw_tv += ((to_new - L.sw_to) * (400.0 * g) - L.sw_tv * 40.0) * delta
+						L.sw_to += L.sw_tv * delta
 					else:
-						L.sw_to = to_new
+						L.sw_to = to_new; L.sw_tv = Vector3.ZERO
 					L.sw_to_yaw = lerp_angle(L.sw_to_yaw, _facing + _omega * rem, g)
+				elif L.sw_t < 1.0:
+					L.sw_tv -= L.sw_tv * minf(1.0, 40.0 * delta)
+					L.sw_to += L.sw_tv * delta
 				if L.sw_t >= 1.0:
 					L.swing = false
 					L.plant = L.sw_to; L.plant.y = 0.0; L.plant_yaw = L.sw_to_yaw
