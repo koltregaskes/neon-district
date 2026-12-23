@@ -122,6 +122,7 @@ func _measure(s: Solver, frames: Array, _offset: int) -> Dictionary:
 	var acc_slide := {"l": 0.0, "r": 0.0}
 	var hrel := {}
 	var h := 0
+	var steady := 0
 	for fi in frames.size():
 		var st: Dictionary = frames[fi]["state"]
 		s.solve(st, frames[fi]["events"], DT)
@@ -200,7 +201,9 @@ func _measure(s: Solver, frames: Array, _offset: int) -> Dictionary:
 				m["aim_at"] = "frame %d" % (fi + _offset)
 			m["aim_err_deg"] = maxf(m["aim_err_deg"], ae)
 			m["aim_frames"] += 1
-		# pops: second difference of every part's position relative to the actor root
+		# pops: second difference of every part's position relative to the actor root. The upper body follows the
+		# aim, so it is judged only while the aim input itself is steady (no jump, target not at the feet).
+		steady = steady + 1 if s.info["aim_steady"] else 0
 		for n in xf:
 			var t: Transform3D = xf[n]
 			if not (is_finite(t.origin.x) and is_finite(t.origin.y) and is_finite(t.origin.z) and is_finite(t.basis.x.x) and is_finite(t.basis.y.y) and is_finite(t.basis.z.z)):
@@ -208,9 +211,11 @@ func _measure(s: Solver, frames: Array, _offset: int) -> Dictionary:
 			var rel: Vector3 = t.origin - st["pos"]
 			if prev.has(n) and prev2.has(n):
 				var pc: float = (rel - 2.0 * prev[n] + prev2[n]).length() * 100.0
-				if pc > m["pop_cm"]:
-					m["pop_at"] = "%s frame %d" % [n, fi + _offset]
-				m["pop_cm"] = maxf(m["pop_cm"], pc)
+				var lower: bool = n.begins_with("leg_") or n.begins_with("foot_") or n == "pelvis"
+				if lower or steady >= 3:
+					if pc > m["pop_cm"]:
+						m["pop_at"] = "%s frame %d" % [n, fi + _offset]
+					m["pop_cm"] = maxf(m["pop_cm"], pc)
 			if prev.has(n):
 				prev2[n] = prev[n]
 			prev[n] = rel

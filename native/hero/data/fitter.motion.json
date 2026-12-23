@@ -68,7 +68,9 @@
   "head_yaw_max": 70.0,
   "aim_pitch_max": 38.0,
   "torso_pitch_share": 0.4,
-  "aim_origin_y": 0.28
+  "aim_origin_y": 0.28,
+  "aim_near": 1.5,
+  "aim_slew": 1080
  },
  "weapons": {
   "rivet_driver": {

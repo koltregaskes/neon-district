@@ -27,6 +27,7 @@ class Foot:
 	var T := 0.3
 	var since := 0.0            # seconds since this foot last landed
 	var t_rem := 0.0            # seconds until a swinging foot lands
+	var s := 0.0                # how far along its path the swinging foot is, 0..1
 	# solved this frame
 	var ankle := Vector3.ZERO
 	var pitch := 0.0
@@ -89,6 +90,9 @@ var rec_v := 0.0
 var recb := 0.0
 var recb_v := 0.0
 var drop := 0.0
+var pull := Vector3.ZERO
+var aim_wy := 0.0
+var aim_wp := 0.0
 
 # ---- outputs
 var xf := {}
@@ -270,6 +274,7 @@ func _home(i: int, pos: Vector3, hyaw: float, width: float) -> Vector3:
 func _lift(f: Foot, idle: bool, T: float) -> void:
 	f.planted = false
 	f.u = 0.0
+	f.s = 0.0
 	f.lift_p = f.ankle
 	f.lift_yaw = f.cyaw
 	f.lift_pitch = f.pitch
@@ -383,8 +388,10 @@ func _step_feet(pos: Vector3, vh: Vector3, speed: float, hyaw_t: float, dt: floa
 				f.u += dt / f.T
 				t_rem = (1.0 - f.u) * f.T
 			else:
-				f.u += dt / Tsw * rate
-				t_rem = (1.0 - f.u) * Tsw
+				# the swing keeps the tempo it set off with and only drifts towards the current one
+				f.T = lerpf(f.T, Tsw, 1.0 - exp(-5.0 * dt))
+				f.u += dt / f.T * rate
+				t_rem = (1.0 - f.u) * f.T
 			f.t_rem = maxf(t_rem, 0.0)
 			var yaw_t := hyaw_t + sx * flare
 			var home := _home(i, pos + vh * maxf(t_rem, 0.0), hyaw_t, w)
@@ -396,7 +403,10 @@ func _step_feet(pos: Vector3, vh: Vector3, speed: float, hyaw_t: float, dt: floa
 			tgt.y = _gh(tgt.x, tgt.z, pos.y) + ankle_h
 			if f.u >= 1.0:
 				_land(f, f.p0, f.yaw)      # it lands where it was heading, not on a new target
-			else:
+			elif f.s < 0.8:
+				# retarget without moving the foot: the start of the path shifts so the foot stays where it is
+				var dl := _h(tgt - f.p0)
+				f.lift_p -= dl * (f.s / (1.0 - f.s))
 				f.p0 = tgt
 				f.yaw = yaw_t
 	phase = _cyc(feet[0])
@@ -431,6 +441,7 @@ func _pose_foot(i: int, f: Foot, vdir: Vector3, base: float) -> void:
 		var dist := _h(end - f.lift_p).length()
 		if f.idle:
 			var s := _sm5(u)
+			f.s = s
 			var H: float = 0.03 + 0.1 * minf(dist, 0.5)
 			f.ankle = f.lift_p.lerp(end, s) + Vector3.UP * (H * sin(PI * pow(u, 0.9)))
 			f.cyaw = f.lift_yaw + _wrap(f.yaw - f.lift_yaw) * s
@@ -445,6 +456,9 @@ func _pose_foot(i: int, f: Foot, vdir: Vector3, base: float) -> void:
 			var s: float = wf * _wr("sw_s", u, false) + wb * _cu(sh["back"]["sw_s"], u) + ws * side_s
 			var hh: float = wf * _wr("sw_h", u, false) + wb * (_cu(sh["back"]["sw_h"], u) + float(g["back_lift"]) * (0.4 + _rw) * sin(PI * u)) + ws * float(g["side_lift"]) * sin(PI * pow(u, 0.85))
 			var pp: float = wf * _wr("sw_p", u, false) + wb * float(g["back_roll"]) * _cu(sh["back"]["sw_p"], u)
+			# the foot leaves and meets the ground with no speed over it, whatever the captured arc does at its ends
+			s = lerpf(s, 1.0, _sm((u - 0.76) / 0.24)) * _sm(u / 0.06)
+			f.s = clampf(s, 0.0, 1.0)
 			var amp_h := lerpf(clampf(dist / float(g["full_step_len"]), 0.25, 1.0), 1.0, _rw)
 			f.ankle = f.lift_p.lerp(end, s) + Vector3.UP * ((L1 + L2) * hh * amp_h * float(g["swing_h"]) + 0.012 * sin(PI * u))
 			f.cyaw = f.lift_yaw + _wrap(f.yaw - f.lift_yaw) * side_s
@@ -537,6 +551,16 @@ func solve(st: Dictionary, events: Array, dt: float) -> void:
 	# backwards-facing when backpedalling; never further from the aim than the spine can twist
 	var aim_yaw := facing
 	var ah := _h(aim - pos)
+	# a target at the actor's feet gives no direction to aim in: inside aim_near the aim eases round to the facing
+	var aim_near: float = bp["aim_near"]
+	var aim_ok := ah.length() >= aim_near
+	if not aim_ok:
+		var fd := _yawb(facing) * Vector3.BACK
+		var kn := _sm((ah.length() - 0.3) / (aim_near - 0.3))
+		var dir := fd.lerp(ah.normalized(), kn) if ah.length() > 1e-4 else fd
+		dir = fd if dir.length() < 1e-3 else dir.normalized()
+		aim = Vector3(pos.x, lerpf(pos.y + 1.2, aim.y, kn), pos.z) + dir * aim_near
+		ah = _h(aim - pos)
 	if ah.length() > 0.3:
 		aim_yaw = atan2(ah.x, ah.z)
 	var look_yaw := facing + _wrap(aim_yaw - facing) * aw
@@ -617,6 +641,9 @@ func solve(st: Dictionary, events: Array, dt: float) -> void:
 		roll_g = cr["roll"]
 	# the pelvis rides the planted feet: it gives way so that every planted leg can reach
 	var leg_max := (L1 + L2) * 0.994
+	# the pelvis may be drawn towards a foot that is planted too far away; it is let back gently, never snapped
+	pull = Vector3.ZERO if cold else pull.move_toward(Vector3.ZERO, 0.6 * dt) * exp(-5.0 * dt)
+	pel += pull
 	var want_drop := 0.0
 	for i in (0 if use_clip else 2):
 		var f := feet[i]
@@ -633,8 +660,9 @@ func solve(st: Dictionary, events: Array, dt: float) -> void:
 			if room < floor_h * floor_h:
 				if f.planted:
 					var dh := sqrt(dh2)
-					var pull := dh - sqrt(leg_max * leg_max - floor_h * floor_h)
-					pel += Vector3(d.x, 0, d.z) / dh * pull
+					var dp := Vector3(d.x, 0, d.z) / dh * (dh - sqrt(leg_max * leg_max - floor_h * floor_h))
+					pel += dp
+					pull += dp
 					if moving and feet[1 - i].planted:
 						f.a = 1.0      # too far behind to stand on: lift it
 				room = floor_h * floor_h
@@ -709,6 +737,7 @@ func solve(st: Dictionary, events: Array, dt: float) -> void:
 	var wr := C
 	var wl := C
 	var in_limits := true
+	var slewed := false
 	for _it in 4:
 		for _k in 4:
 			Pg = C + _yawb(wy) * grip_a + adj
@@ -717,7 +746,15 @@ func solve(st: Dictionary, events: Array, dt: float) -> void:
 			var d := aim - bore
 			wy = atan2(d.x, d.z)
 			wpitch = atan2(d.y, maxf(_h(d).length(), 1e-3))
-		in_limits = absf(wpitch) <= pmax and ah.length() > 1.0
+		if not cold:
+			# the weapon cannot swing faster than aim_slew, so a target that jumps is followed over a few frames
+			var ms := deg_to_rad(float(bp["aim_slew"])) * dt
+			var cy := aim_wy + clampf(_wrap(wy - aim_wy), -ms, ms)
+			var cp := aim_wp + clampf(wpitch - aim_wp, -ms, ms)
+			slewed = absf(_wrap(cy - wy)) > 1e-5 or absf(cp - wpitch) > 1e-5
+			wy = cy
+			wpitch = cp
+		in_limits = absf(wpitch) <= pmax and aim_ok and not slewed
 		wpitch = clampf(wpitch, -pmax, pmax)
 		var Bw := _yawb(wy) * Basis(Vector3.RIGHT, -wpitch)
 		if aw < 1.0:
@@ -744,6 +781,8 @@ func solve(st: Dictionary, events: Array, dt: float) -> void:
 			break
 		adj -= (wr - sh[1]).normalized() * over_r + (wl - sh[0]).normalized() * over_l
 	var muzzle := Pg + Bw_r * muzzle_off
+	aim_wy = wy
+	aim_wp = wpitch
 
 	# ---- head: leads the turn, looks where the weapon points
 	var hy_t := ty + clampf(_wrap(look_yaw - ty), -deg_to_rad(float(bp["head_yaw_max"])), deg_to_rad(float(bp["head_yaw_max"])))
@@ -814,7 +853,9 @@ func solve(st: Dictionary, events: Array, dt: float) -> void:
 	info["bore"] = Bw_r.z
 	info["aim_err"] = rad_to_deg(Bw_r.z.angle_to(aim - muzzle))
 	info["in_limits"] = in_limits and aw >= 1.0
+	info["aim_steady"] = aim_ok and not slewed
 	info["twist"] = rad_to_deg(_wrap(ty - pel_yaw))
+	info["dbg"] = [rad_to_deg(wy), rad_to_deg(wpitch), adj.length(), rad_to_deg(ty), rad_to_deg(hips_yaw), rad_to_deg(look_yaw), rad_to_deg(head_yaw)]
 	info["phase"] = phase
 	info["moving"] = moving
 	info["drop"] = drop
