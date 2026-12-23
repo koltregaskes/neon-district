@@ -308,85 +308,78 @@
    "arc_deg": 0
   },
   "reload_or_vent": {
-   "windup_ticks": 10,
-   "active_ticks": 50,
-   "recover_ticks": 14,
+   "windup_ticks": 0,
+   "active_ticks": 45,
+   "recover_ticks": 0,
    "reach": 0,
    "arc_deg": 0
   },
   "interact": {
-   "windup_ticks": 8,
-   "active_ticks": 24,
-   "recover_ticks": 10,
+   "windup_ticks": 0,
+   "active_ticks": 20,
+   "recover_ticks": 0,
    "reach": 1.2,
    "arc_deg": 60
   },
   "stagger": {
    "windup_ticks": 0,
-   "active_ticks": 14,
-   "recover_ticks": 16,
-   "reach": 0,
-   "arc_deg": 0
-  },
-  "fire_driver": {
-   "windup_ticks": 1,
-   "active_ticks": 2,
-   "recover_ticks": 9,
-   "reach": 40,
-   "arc_deg": 1.5
-  },
-  "alt_driver": {
-   "windup_ticks": 14,
-   "active_ticks": 4,
-   "recover_ticks": 22,
-   "reach": 40,
-   "arc_deg": 1.5
-  },
-  "fire_cutter": {
-   "windup_ticks": 1,
-   "active_ticks": 2,
-   "recover_ticks": 3,
-   "reach": 26.0,
-   "arc_deg": 2.0
-  },
-  "alt_cutter": {
-   "windup_ticks": 18,
-   "active_ticks": 4,
-   "recover_ticks": 16,
-   "reach": 26.0,
-   "arc_deg": 40.0
-  },
-  "fire_arc": {
-   "windup_ticks": 6,
-   "active_ticks": 3,
-   "recover_ticks": 15,
-   "reach": 22,
-   "arc_deg": 8
-  },
-  "alt_arc": {
-   "windup_ticks": 24,
-   "active_ticks": 6,
-   "recover_ticks": 30,
-   "reach": 9,
-   "arc_deg": 360
-  },
-  "idle": {
-   "windup_ticks": 0,
-   "active_ticks": 0,
+   "active_ticks": 20,
    "recover_ticks": 0,
    "reach": 0,
    "arc_deg": 0
   },
+  "fire_driver": {
+   "windup_ticks": 0,
+   "active_ticks": 4,
+   "recover_ticks": 4,
+   "reach": 40,
+   "arc_deg": 1.5
+  },
+  "alt_driver": {
+   "windup_ticks": 12,
+   "active_ticks": 4,
+   "recover_ticks": 10,
+   "reach": 40,
+   "arc_deg": 1.5
+  },
+  "fire_cutter": {
+   "windup_ticks": 0,
+   "active_ticks": 4,
+   "recover_ticks": 4,
+   "reach": 26.0,
+   "arc_deg": 2.0
+  },
+  "alt_cutter": {
+   "windup_ticks": 12,
+   "active_ticks": 4,
+   "recover_ticks": 10,
+   "reach": 26.0,
+   "arc_deg": 40.0
+  },
+  "fire_arc": {
+   "windup_ticks": 0,
+   "active_ticks": 4,
+   "recover_ticks": 4,
+   "reach": 22,
+   "arc_deg": 8
+  },
+  "alt_arc": {
+   "windup_ticks": 12,
+   "active_ticks": 4,
+   "recover_ticks": 10,
+   "reach": 9,
+   "arc_deg": 360
+  },
   "spawn": {
    "windup_ticks": 0,
-   "active_ticks": 48,
+   "active_ticks": 40,
    "recover_ticks": 0,
    "reach": 0,
    "arc_deg": 0
   },
   "shutdown": {
    "windup_ticks": 0,
-   "active_ticks": 90,
+   "active_ticks": 70,
    "recover_ticks": 0,
    "reach": 0,
    "arc_deg": 0
