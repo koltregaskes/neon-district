@@ -1,0 +1,21 @@
+{
+  "_about": "Stand-in body data for the lasher, in the version 1 body contract. Shapes: box size is the full extents x y z; capsule size is [radius, height] and stands along Y; sphere size is [radius]; offset is the centre in the actor's local frame (front is +Z, the machine's left is +X).",
+  "id": "lasher", "radius": 1.25, "height": 2.0, "mass": 900, "max_speed": 4.3, "turn_rate": 2.7,
+  "parts": {
+    "body":         {"hp": 420, "armour": 2, "weak": false, "shape": {"type": "box", "size": [1.15, 0.7, 1.9], "offset": [0, 1.15, 0]}},
+    "head_pitch":   {"hp": 70,  "armour": 0, "weak": true,  "shape": {"type": "sphere", "size": [0.3], "offset": [0, 1.82, 0.55]}},
+    "leg_fl_lower": {"hp": 95,  "armour": 0, "weak": false, "shape": {"type": "capsule", "size": [0.2, 1.05], "offset": [1.12, 0.56, 0.98]}},
+    "leg_fr_lower": {"hp": 95,  "armour": 0, "weak": false, "shape": {"type": "capsule", "size": [0.2, 1.05], "offset": [-1.12, 0.56, 0.98]}},
+    "leg_rl_lower": {"hp": 95,  "armour": 0, "weak": false, "shape": {"type": "capsule", "size": [0.2, 1.05], "offset": [1.12, 0.56, -0.98]}},
+    "leg_rr_lower": {"hp": 95,  "armour": 0, "weak": false, "shape": {"type": "capsule", "size": [0.2, 1.05], "offset": [-1.12, 0.56, -0.98]}},
+    "arm_l_tool":   {"hp": 85,  "armour": 1, "weak": false, "shape": {"type": "box", "size": [0.34, 0.34, 0.95], "offset": [0.58, 1.02, 1.55]}},
+    "arm_r_tool":   {"hp": 85,  "armour": 1, "weak": false, "shape": {"type": "box", "size": [0.26, 0.26, 1.25], "offset": [-0.58, 1.02, 1.7]}},
+    "cell":         {"hp": 60,  "armour": 0, "weak": true,  "shape": {"type": "box", "size": [0.7, 0.5, 0.42], "offset": [0, 1.2, -1.18]}}
+  },
+  "actions": {
+    "slam":   {"windup_ticks": 32, "active_ticks": 5, "recover_ticks": 34, "reach": 3.6, "arc_deg": 100},
+    "thrust": {"windup_ticks": 38, "active_ticks": 9, "recover_ticks": 40, "reach": 7.0, "arc_deg": 12},
+    "ram":    {"windup_ticks": 50, "active_ticks": 16, "recover_ticks": 50, "reach": 8.0, "arc_deg": 16}
+  },
+  "sockets": ["tool_l_tip", "tool_r_tip", "eye_socket"]
+}

@@ -1,0 +1,14 @@
+{
+  "_about": "Gameplay for the lasher: what each part does and how each action hurts. Geometry, health and timing come from the body's own <id>.body.json.",
+  "id": "lasher", "role": "bruiser", "poise": 100,
+  "part_fn": {"body": "core", "head_pitch": "sensor", "leg_fl_lower": "leg", "leg_fr_lower": "leg", "leg_rl_lower": "leg", "leg_rr_lower": "leg",
+              "arm_l_tool": "tool", "arm_r_tool": "tool", "cell": "cell"},
+  "part_label": {"body": "CHASSIS", "head_pitch": "SENSOR HEAD", "leg_fl_lower": "LEG RAM", "leg_fr_lower": "LEG RAM", "leg_rl_lower": "LEG RAM", "leg_rr_lower": "LEG RAM",
+              "arm_l_tool": "DRIVER", "arm_r_tool": "LANCE", "cell": "POWER CELL"},
+  "actions": {
+    "slam":   {"shape": "arc",  "damage": 26, "needs": "arm_l_tool", "min_range": 0.0, "max_range": 3.3, "cooldown": 70, "lunge_speed": 0.0, "width": 0.0, "socket": "tool_l_tip", "weight": 1.0},
+    "thrust": {"shape": "line", "damage": 32, "needs": "arm_r_tool", "min_range": 2.8, "max_range": 6.4, "cooldown": 110, "lunge_speed": 9.0, "width": 1.3, "socket": "tool_r_tip", "weight": 1.2},
+    "ram":    {"shape": "line", "damage": 20, "needs": "", "needs_none_of": ["arm_l_tool", "arm_r_tool"], "min_legs": 3, "min_range": 2.5, "max_range": 7.5, "cooldown": 150, "lunge_speed": 12.0, "width": 2.2, "socket": "", "weight": 0.8}
+  },
+  "preferred_range": 2.6
+}
