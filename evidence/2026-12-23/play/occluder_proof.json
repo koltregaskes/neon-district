@@ -1,0 +1,286 @@
+{
+ "cases": [
+  {
+   "along": -0.6,
+   "back": 0.7,
+   "box": "pillar_a",
+   "marker_pixels_drawn": 11093,
+   "marker_pixels_unblocked": 11093,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": -0.6,
+   "back": 1.6,
+   "box": "pillar_a",
+   "marker_pixels_drawn": 11094,
+   "marker_pixels_unblocked": 11094,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": 0.0,
+   "back": 0.7,
+   "box": "pillar_a",
+   "marker_pixels_drawn": 11092,
+   "marker_pixels_unblocked": 11092,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": 0.0,
+   "back": 1.6,
+   "box": "pillar_a",
+   "marker_pixels_drawn": 11094,
+   "marker_pixels_unblocked": 11094,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": 0.6,
+   "back": 0.7,
+   "box": "pillar_a",
+   "marker_pixels_drawn": 11091,
+   "marker_pixels_unblocked": 11091,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": 0.6,
+   "back": 1.6,
+   "box": "pillar_a",
+   "marker_pixels_drawn": 11093,
+   "marker_pixels_unblocked": 11093,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": -0.6,
+   "back": 0.7,
+   "box": "pillar_b",
+   "marker_pixels_drawn": 11094,
+   "marker_pixels_unblocked": 11094,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": -0.6,
+   "back": 1.6,
+   "box": "pillar_b",
+   "marker_pixels_drawn": 11090,
+   "marker_pixels_unblocked": 11090,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": 0.0,
+   "back": 0.7,
+   "box": "pillar_b",
+   "marker_pixels_drawn": 11094,
+   "marker_pixels_unblocked": 11094,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": 0.0,
+   "back": 1.6,
+   "box": "pillar_b",
+   "marker_pixels_drawn": 11092,
+   "marker_pixels_unblocked": 11092,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": 0.6,
+   "back": 0.7,
+   "box": "pillar_b",
+   "marker_pixels_drawn": 11091,
+   "marker_pixels_unblocked": 11091,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": 0.6,
+   "back": 1.6,
+   "box": "pillar_b",
+   "marker_pixels_drawn": 11093,
+   "marker_pixels_unblocked": 11093,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": -0.6,
+   "back": 0.7,
+   "box": "wall_a",
+   "marker_pixels_drawn": 11094,
+   "marker_pixels_unblocked": 11094,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": -0.6,
+   "back": 1.6,
+   "box": "wall_a",
+   "marker_pixels_drawn": 11093,
+   "marker_pixels_unblocked": 11093,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": 0.0,
+   "back": 0.7,
+   "box": "wall_a",
+   "marker_pixels_drawn": 11092,
+   "marker_pixels_unblocked": 11092,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": 0.0,
+   "back": 1.6,
+   "box": "wall_a",
+   "marker_pixels_drawn": 11082,
+   "marker_pixels_unblocked": 11082,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": -0.6,
+   "back": 0.7,
+   "box": "block_a",
+   "marker_pixels_drawn": 11092,
+   "marker_pixels_unblocked": 11092,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": -0.6,
+   "back": 1.6,
+   "box": "block_a",
+   "marker_pixels_drawn": 11093,
+   "marker_pixels_unblocked": 11093,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": 0.0,
+   "back": 0.7,
+   "box": "block_a",
+   "marker_pixels_drawn": 11094,
+   "marker_pixels_unblocked": 11094,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": 0.0,
+   "back": 1.6,
+   "box": "block_a",
+   "marker_pixels_drawn": 11092,
+   "marker_pixels_unblocked": 11092,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": 0.6,
+   "back": 0.7,
+   "box": "block_a",
+   "marker_pixels_drawn": 11091,
+   "marker_pixels_unblocked": 11091,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": 0.6,
+   "back": 1.6,
+   "box": "block_a",
+   "marker_pixels_drawn": 11091,
+   "marker_pixels_unblocked": 11091,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": -0.6,
+   "back": 0.7,
+   "box": "crate_a",
+   "marker_pixels_drawn": 11091,
+   "marker_pixels_unblocked": 11091,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": 0.0,
+   "back": 0.7,
+   "box": "crate_a",
+   "marker_pixels_drawn": 11089,
+   "marker_pixels_unblocked": 11089,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": 0.0,
+   "back": 0.7,
+   "box": "crate_b",
+   "marker_pixels_drawn": 11092,
+   "marker_pixels_unblocked": 11092,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": -0.6,
+   "back": 0.7,
+   "box": "stack_a",
+   "marker_pixels_drawn": 11089,
+   "marker_pixels_unblocked": 11089,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": -0.6,
+   "back": 1.6,
+   "box": "stack_a",
+   "marker_pixels_drawn": 11093,
+   "marker_pixels_unblocked": 11093,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": 0.0,
+   "back": 0.7,
+   "box": "stack_a",
+   "marker_pixels_drawn": 11091,
+   "marker_pixels_unblocked": 11091,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": 0.0,
+   "back": 1.6,
+   "box": "stack_a",
+   "marker_pixels_drawn": 11079,
+   "marker_pixels_unblocked": 11079,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": 0.6,
+   "back": 0.7,
+   "box": "stack_a",
+   "marker_pixels_drawn": 11076,
+   "marker_pixels_unblocked": 11076,
+   "pass": true,
+   "visible_fraction": 1.0
+  },
+  {
+   "along": 0.6,
+   "back": 1.6,
+   "box": "stack_a",
+   "marker_pixels_drawn": 11081,
+   "marker_pixels_unblocked": 11081,
+   "pass": true,
+   "visible_fraction": 1.0
+  }
+ ],
+ "fails": 0,
+ "minimum": 0.6,
+ "worst_visible_fraction": 1.0
+}
