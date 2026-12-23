@@ -1,6 +1,6 @@
 {
   "_about": "Grey test arena. Boxes are axis aligned: centre x z, half sizes hx hz, height h. Anything taller than 1.6 m blocks sight and shots at chest height.",
-  "id": "grey", "bounds": [-18, 18, -13, 13],
+  "id": "grey", "scene": "res://play/dev/arenas/grey_arena.tscn", "bounds": [-18, 18, -13, 13],
   "boxes": [
     {"name": "pillar_a", "c": [-7.0, -4.0], "h2": [1.0, 1.0], "h": 5.0},
     {"name": "pillar_b", "c": [7.5, 4.5], "h2": [1.0, 1.0], "h": 5.0},

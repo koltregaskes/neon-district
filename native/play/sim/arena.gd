@@ -5,6 +5,7 @@ extends RefCounted
 const SIGHT_HEIGHT := 1.6
 
 var id: String
+var scene: String = ""
 var min_x: float
 var max_x: float
 var min_z: float
@@ -25,6 +26,7 @@ func load_file(path: String) -> bool:
 	if d.is_empty():
 		return false
 	id = d["id"]
+	scene = String(d.get("scene", ""))
 	var b: Array = d["bounds"]
 	min_x = float(b[0]); max_x = float(b[1]); min_z = float(b[2]); max_z = float(b[3])
 	for o: Dictionary in d["boxes"]:

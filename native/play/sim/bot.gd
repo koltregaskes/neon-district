@@ -135,7 +135,7 @@ func decide(sim: PlaySim, out: PlaySim.InputFrame) -> void:
 	elif heat > 0.8 and not threatened and near_d > 6.0:
 		out.buttons |= PD.B_VENT
 		venting_hold = true
-	elif in_range and heat < 0.93:
+	elif in_range and heat < 0.93 and _visible(sim, tgt, maxi(target_part, 0)):
 		var fn: int = tgt.def.part_fn[maxi(target_part, 0)]
 		if (fn == PD.FN_LEG or fn == PD.FN_TOOL) and dist < 10.0 and heat < 0.55 and rng.f() < 0.02 + 0.03 * skill:
 			out.buttons |= PD.B_ALT

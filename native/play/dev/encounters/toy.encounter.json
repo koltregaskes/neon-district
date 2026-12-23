@@ -2,7 +2,7 @@
   "_about": "The 30-second toy: one machine at a time, three in all. after: 'start' or 'clear' (the wave before is dead), delay in ticks.",
   "id": "toy", "arena": "res://play/dev/arenas/grey.arena.json",
   "waves": [
-    {"after": "start", "delay": 30, "spawns": [{"kind": "lasher", "at": "n"}]},
+    {"after": "start", "delay": 30, "spawns": [{"kind": "lasher", "at": "ne"}]},
     {"after": "clear", "delay": 70, "spawns": [{"kind": "lasher", "at": "e"}]},
     {"after": "clear", "delay": 70, "spawns": [{"kind": "lasher", "at": "sw"}]}
   ],

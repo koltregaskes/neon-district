@@ -168,7 +168,12 @@ var f_ready: bool = false
 
 # encounter
 var enc_id: String = ""
-var enc_waves: Array = []
+var enc_n_waves: int = 0
+var enc_after_start: PackedByteArray = PackedByteArray()
+var enc_delay: PackedInt32Array = PackedInt32Array()
+var enc_first: PackedInt32Array = PackedInt32Array()     # index of the wave's first spawn; one extra entry at the end
+var enc_kind: Array[StringName] = []
+var enc_at: PackedVector3Array = PackedVector3Array()
 var enc_wave: int = 0
 var enc_timer: int = 0
 var enc_armed: bool = false
@@ -222,11 +227,29 @@ func setup(d: SimData, encounter_path: String, seed_v: int) -> bool:
 	if enc.is_empty():
 		return false
 	enc_id = enc["id"]
-	enc_waves = enc["waves"]
 	enc_time_limit = int(enc["time_limit"])
 	arena = SimArena.new()
 	if not arena.load_file(enc["arena"]):
 		return false
+	# waves are unpacked into flat typed arrays so stepping the encounter allocates nothing
+	for w: Dictionary in enc["waves"]:
+		enc_after_start.append(1 if String(w["after"]) == "start" else 0)
+		enc_delay.append(int(w["delay"]))
+		enc_first.append(enc_kind.size())
+		for sp: Dictionary in w["spawns"]:
+			if not d.machines.has(StringName(sp["kind"])) or not arena.spawns.has(sp["at"]):
+				push_error("encounter: unknown kind or spawn point in " + encounter_path)
+				return false
+			for n in int(sp.get("count", 1)):
+				enc_kind.append(StringName(sp["kind"]))
+				var ring := Vector3(0, 0, 0)
+				if n > 0:
+					# extra machines from one point fan out on rings so they do not spawn inside each other
+					var k := float(n)
+					ring = Vector3(DMath.dsin(k * 2.4) * (2.0 + k * 0.45), 0, DMath.dcos(k * 2.4) * (2.0 + k * 0.45))
+				enc_at.append((arena.spawns[sp["at"]] as Vector3) + ring)
+	enc_first.append(enc_kind.size())
+	enc_n_waves = enc_delay.size()
 	_cache_tuning()
 	player = Actor.new()
 	player.is_player = true
@@ -411,23 +434,20 @@ func step(inp: InputFrame) -> void:
 func _encounter() -> void:
 	if outcome != PD.OUT_RUNNING or enc_done_spawning:
 		return
-	var w: Dictionary = enc_waves[enc_wave]
 	if not enc_armed:
-		if String(w["after"]) == "start" or n_alive == 0:
+		if enc_after_start[enc_wave] != 0 or n_alive == 0:
 			enc_armed = true
-			enc_timer = int(w["delay"])
+			enc_timer = enc_delay[enc_wave]
 		return
 	enc_timer -= 1
 	if enc_timer > 0:
 		return
-	var sp: Array = w["spawns"]
-	for k in sp.size():
-		var s: Dictionary = sp[k]
-		spawn_machine(StringName(s["kind"]), arena.spawns[s["at"]])
+	for k in range(enc_first[enc_wave], enc_first[enc_wave + 1]):
+		spawn_machine(enc_kind[k], enc_at[k])
 	_ev(PD.EV_WAVE, -1, -1, player.pos, Vector3.ZERO, 0.0, enc_wave + 1)
 	enc_wave += 1
 	enc_armed = false
-	if enc_wave >= enc_waves.size():
+	if enc_wave >= enc_n_waves:
 		enc_done_spawning = true
 
 func spawn_machine(kind: StringName, at: Vector3) -> int:
