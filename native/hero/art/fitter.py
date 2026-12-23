@@ -900,16 +900,25 @@ def build_backpack(parent):
 # ------------------------------------------------------------------ weapon: the rivet driver
 
 def build_weapon(parent, G):
-    """Built around the top carry handle (origin G, the closed right fist). Points along -Y."""
+    """The rivet driver, a two-handed pneumatic tool. Origin G is the rear grip (right fist); it points along -Y.
+    The right hand holds the upright rear grip like a hammer drill; the left hand comes over the top carry handle."""
     hard, soft = [], []
-    w = lambda x, y, z: (G.x + x, G.y + y, G.z + z)
-    ZB = -0.108      # bore line below the handle
-    # top handle with trigger bar: the hand carries the tool like a case and fires from the hip
+    DY, DZ = -0.235, 0.125     # where the body sits relative to the rear grip
+    w = lambda x, y, z: (G.x + x, G.y + y + DY, G.z + z + DZ)
+    g = lambda x, y, z: (G.x + x, G.y + y, G.z + z)
+    ZB = -0.108      # bore line below the carry handle
+    # rear grip: upright rubber bar in a D frame bolted to the rear cap, trigger paddle in front of it
+    soft.append(hs.cyl(0.0165, 0.118, g(0, 0, 0), rot=(0, 0, 0), segs=12, material=RUB))
+    for sz in (1, -1):
+        hard.append(hs.box((0.03, 0.118, 0.016), g(0, -0.042, sz * 0.066), material=DARK))
+        soft.append(hs.bolts([g(0.015, -0.082, sz * 0.066)], r=0.005, h=0.003, normal=(1, 0, 0)))
+    hard.append(hs.box((0.03, 0.014, 0.148), g(0, 0.012, 0), material=DARK))          # back strap behind the palm
+    hard.append(hs.box((0.008, 0.012, 0.05), g(0, -0.03, 0.012), rot=(-10, 0, 0), material=BARE))
+    # top carry handle for the supporting hand
     soft.append(hs.cyl(0.0155, 0.132, w(0, 0, 0), rot=(90, 0, 0), segs=12, material=RUB))
     for sy in (1, -1):
         pts = [w(0, sy * 0.1, -0.064), w(0, sy * 0.094, -0.02), w(0, sy * 0.082, -0.002), w(0, sy * 0.062, 0)]
         hard.append(sweep(pts, rect(0.024, 0.013), DARK, normals=[(0, sy * 1, 0.2), (0, sy * 0.8, 0.6), (0, sy * 0.3, 1), (0, 0, 1)]))
-    hard.append(hs.box((0.008, 0.07, 0.006), w(0, -0.02, -0.024), rot=(4, 0, 0), material=BARE))
     # receiver: chamfered box section
     rc = hs.prism([(-0.036, -0.165), (0.036, -0.165), (0.036, -0.078), (0.024, -0.062), (-0.024, -0.062), (-0.036, -0.078)], 0.34, loc=w(0, -0.03, 0), material=GREY)
     for y in (0.06, -0.125):
@@ -936,6 +945,7 @@ def build_weapon(parent, G):
                          loc=w(0, -0.44, ZB), rot=(90, 0, 0), segs=6, material=GREY))
     hard.append(hs.lathe([(0.02, 0.0), (0.026, 0.0), (0.026, 0.012), (0.018, 0.016), (0.014, 0.016), (0.014, 0.0)], loc=w(0, -0.5, ZB), rot=(90, 0, 0), segs=16, material=BARE))
     hard.append(hs.box((0.006, 0.012, 0.03), w(0, -0.47, ZB + 0.05), material=BARE))           # front sight blade
+    hard.append(hs.cyl(0.03, 0.022, w(0, -0.3, ZB), rot=(90, 0, 0), segs=16, material=DARK))
     # air reservoir under the barrel
     R = -0.176
     hard.append(hs.lathe([(0, 0), (0.02, 0.002), (0.031, 0.012), (0.035, 0.03), (0.035, 0.215), (0.031, 0.233), (0.02, 0.243), (0.009, 0.245), (0.009, 0.258), (0, 0.258)],
@@ -954,22 +964,9 @@ def build_weapon(parent, G):
     soft.append(hs.bolts([w(0.048 * math.cos(rad(a)), dy - 0.058, dz + 0.048 * math.sin(rad(a))) for a in range(30, 360, 60)], r=0.006, h=0.004, normal=(0, -1, 0)))
     for a in (0, 60, 120):
         hard.append(hs.box((0.088, 0.005, 0.008), w(0, dy - 0.059, dz), rot=(0, a, 0), material=DARK))
-    # braced stock: two rods, a collar and a padded brace
-    for z in (-0.086, -0.146):
-        hard.append(rod(w(0, 0.14, z), w(0, 0.28, z), 0.0075, BARE))
-    hard.append(hs.box((0.03, 0.03, 0.09), w(0, 0.185, -0.116), material=DARK))
-    hard.append(hs.box((0.046, 0.01, 0.106), w(0, 0.28, -0.116), material=GREY))
-    hard.append(hs.box((0.052, 0.022, 0.116), w(0, 0.295, -0.116), material=RUB))
-    soft.append(hs.bolts([w(0.016, 0.185, -0.116)], r=0.008, h=0.006, normal=(1, 0, 0)))
-    # wrap-over front handle for the supporting hand
-    fy = -0.3
-    hard.append(hs.cyl(0.03, 0.022, w(0, fy, ZB), rot=(90, 0, 0), segs=16, material=DARK))
-    loop = smooth([w(0.026, fy, ZB - 0.004), w(0.066, fy, ZB + 0.004), w(0.07, fy, ZB + 0.055), w(0.04, fy, ZB + 0.088), w(0, fy, ZB + 0.096),
-                   w(-0.04, fy, ZB + 0.088), w(-0.07, fy, ZB + 0.055), w(-0.066, fy, ZB + 0.004), w(-0.026, fy, ZB - 0.004)], 4)
-    soft.append(hose(loop, 0.011, RUB, k=10))
     o = mkpart("weapon", hard, soft, G, parent, bevel=0.0025)
     hs.marker("muzzle", w(0, -0.518, ZB), parent=o)
-    hs.marker("grip_l", w(0.05, fy, ZB + 0.08), parent=o)
+    hs.marker("grip_l", w(0, 0, 0), parent=o)
     return o
 
 # ------------------------------------------------------------------ assembly
@@ -986,7 +983,7 @@ for side in ("l", "r"):
     last = side == "r"
     ph, ps = pauldron(side)
     eh, es = fore_extra(side)
-    hh, hsft = hand(fist=(side == "r"))
+    hh, hsft = hand(fist=True)
     uh, us = (ua_h, ua_s) if last else (cp(ua_h), cp(ua_s))
     fh, fs = (fa_h, fa_s) if last else (cp(fa_h), cp(fa_s))
     xf([uh, us, ph, ps, fh, fs, eh, es, hh, hsft], M)

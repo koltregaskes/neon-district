@@ -1,0 +1,116 @@
+extends RefCounted
+## Scripted state sequences for the treadmill. A tiny kinematic stand-in for the simulation turns a list of
+## commands into contract states at 60 ticks a second, so the body can be shown and measured on its own.
+## Everything is deterministic: no randomness, one clock.
+
+const TICK := 1.0 / 60.0
+const ACCEL := 16.0
+const DECEL := 22.0
+const TURN := deg_to_rad(540.0)
+
+## A command: {dur, move: Vector2 (world x, z velocity), aim: float yaw in degrees | Vector3 world point,
+##             aim_to: float (sweep the aim yaw to this by the end), fire: shots per second, aw: aim weight}
+static func run(cmds: Array, start := Vector3.ZERO, facing0 := 0.0) -> Array:
+	var out := []
+	var pos := start
+	var vel := Vector3.ZERO
+	var facing := facing0
+	var t := 0.0
+	var fire_acc := 0.0
+	for c in cmds:
+		var n := int(round(float(c["dur"]) / TICK))
+		var mv: Vector2 = c.get("move", Vector2.ZERO)
+		var tv := Vector3(mv.x, 0, mv.y)
+		for k in n:
+			var dv := tv - vel
+			var rate := ACCEL if tv.length() >= vel.length() else DECEL
+			var step := rate * TICK
+			vel = tv if dv.length() <= step else vel + dv.normalized() * step
+			pos += vel * TICK
+			var aim: Vector3
+			var a = c.get("aim", 0.0)
+			if a is Vector3:
+				aim = a
+			else:
+				var yaw := deg_to_rad(float(a))
+				if c.has("aim_to"):
+					var f := float(k + 1) / n
+					yaw = lerpf(yaw, deg_to_rad(float(c["aim_to"])), f * f * (3.0 - 2.0 * f))
+				aim = pos + Vector3(sin(yaw), 0, cos(yaw)) * float(c.get("aim_dist", 9.0)) + Vector3(0, float(c.get("aim_h", 1.05)), 0)
+			var ay := atan2(aim.x - pos.x, aim.z - pos.z)
+			var df := wrapf(ay - facing, -PI, PI)
+			facing += clampf(df, -TURN * TICK, TURN * TICK)
+			var ev := []
+			var fr := float(c.get("fire", 0.0))
+			if fr > 0.0:
+				fire_acc += fr * TICK
+				if fire_acc >= 1.0:
+					fire_acc -= 1.0
+					ev.append({"type": "fire", "socket": "muzzle"})
+			else:
+				fire_acc = 0.999
+			t += TICK
+			out.append({"state": {
+				"pos": pos, "vel": vel, "facing": facing, "aim": aim, "aim_weight": float(c.get("aw", 1.0)),
+				"action": StringName(c.get("action", "idle")), "action_phase": StringName(c.get("action_phase", "active")), "action_t": 0.0,
+				"parts": {}, "alive": true, "seed": 7, "time": t, "weapon": StringName("rivet_driver")}, "events": ev})
+	return out
+
+static func names() -> Array:
+	return ["gate2", "dirs_creep", "dirs_walk", "dirs_jog", "dirs_sprint", "starts_stops", "pivots", "turn_in_place"]
+
+static func dirs(speed: float) -> Array:
+	# every movement direction relative to a fixed aim (yaw 0), 45 degrees apart, with a stop between each
+	var c := [{"dur": 0.5, "aim": 0.0}]
+	for d in 8:
+		var a := deg_to_rad(d * 45.0)
+		c.append({"dur": 2.2, "move": Vector2(sin(a), cos(a)) * speed, "aim": 0.0, "fire": 4.0 if d % 2 == 1 else 0.0})
+		c.append({"dur": 0.7, "aim": 0.0})
+	return c
+
+static func build(name: String) -> Array:
+	match name:
+		"gate2":
+			return run([
+				{"dur": 0.6, "aim": 0.0},
+				{"dur": 1.5, "move": Vector2(0, 4.6), "aim": 0.0},
+				{"dur": 1.3, "move": Vector2(3.6, 0), "aim": 0.0},
+				{"dur": 1.2, "move": Vector2(0, -3.0), "aim": 0.0, "fire": 5.0},
+				{"dur": 0.8, "aim": 0.0, "fire": 5.0},
+				{"dur": 1.0, "aim": 0.0, "aim_to": 170.0},
+				{"dur": 1.5, "move": Vector2(-4.0, 1.0), "aim": Vector3(2.0, 1.0, 4.0), "fire": 5.0},
+				{"dur": 1.2, "move": Vector2(1.0, -1.0), "aim": Vector3(2.0, 1.0, 4.0)},
+				{"dur": 0.9, "aim": Vector3(2.0, 1.0, 4.0)},
+			])
+		"dirs_creep": return run(dirs(0.6))
+		"dirs_walk": return run(dirs(1.5))
+		"dirs_jog": return run(dirs(3.2))
+		"dirs_sprint": return run(dirs(5.2))
+		"starts_stops":
+			var c := [{"dur": 0.4, "aim": 0.0}]
+			for s in [0.6, 1.5, 3.2, 5.2]:
+				for d in [0.0, 90.0, 180.0]:
+					var a := deg_to_rad(d)
+					c.append({"dur": 1.1, "move": Vector2(sin(a), cos(a)) * s, "aim": 0.0})
+					c.append({"dur": 0.9, "aim": 0.0})
+			return run(c)
+		"pivots":
+			var c2 := [{"dur": 0.4, "aim": 0.0}]
+			for s in [1.5, 3.2, 5.2]:
+				for turn in [90.0, 180.0, -135.0]:
+					c2.append({"dur": 1.2, "move": Vector2(0, s), "aim": 0.0})
+					var a := deg_to_rad(turn)
+					c2.append({"dur": 1.2, "move": Vector2(sin(a), cos(a)) * s, "aim": 0.0})
+					c2.append({"dur": 0.6, "aim": 0.0})
+			return run(c2)
+		"turn_in_place":
+			return run([
+				{"dur": 0.5, "aim": 0.0},
+				{"dur": 2.0, "aim": 0.0, "aim_to": 360.0},
+				{"dur": 0.6, "aim": 0.0},
+				{"dur": 0.5, "aim": 0.0, "aim_to": -180.0},
+				{"dur": 1.0, "aim": -180.0},
+				{"dur": 1.5, "aim": -180.0, "aim_to": -90.0, "aim_h": 3.5, "aim_dist": 5.0},
+				{"dur": 1.5, "aim": -90.0, "aim_h": 0.1, "aim_dist": 4.0},
+			])
+	return []

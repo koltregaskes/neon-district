@@ -1,0 +1,735 @@
+extends RefCounted
+## Pose solver for the fitter. Pure maths: no nodes and no engine state, so the same state sequence always
+## gives the same poses and every numeric check can run headless.
+##
+## Conventions: metres, radians, Godot axes. Yaw 0 faces +Z and the actor's left is +X.
+## Index 0 is the left limb, 1 the right. Output transforms are in world space, one per rigid part.
+##
+## Design rules that the checks rely on:
+##  * A planted foot's transform is computed only from its plant record (position, yaw) and a roll angle
+##    about a fixed contact point, so a planted foot cannot slide: there is no code path that moves it.
+##  * The pelvis gives way to the planted feet (it drops or is drawn back) so leg IK always reaches.
+##  * The weapon is placed first, exactly on the aim line; the hands are fixed to the weapon and the arms
+##    are solved back to the shoulders, so both hands are always on the weapon.
+##  * History is used only for smoothing, gait phase and foot locks. With no history the solver starts
+##    from a stateless pose built from the state alone (_cold).
+
+class Foot:
+	var planted := true
+	var p0 := Vector3.ZERO      # ankle position with the foot flat, where it is (or will be) planted
+	var yaw := 0.0
+	var u := 0.0                # swing progress 0..1
+	var a := 0.5                # stance progress 0..1
+	var lift_p := Vector3.ZERO
+	var lift_yaw := 0.0
+	var lift_pitch := 0.0
+	var idle := false           # this swing is a corrective step, timed in seconds
+	var T := 0.3
+	var since := 0.0            # seconds since this foot last landed
+	# solved this frame
+	var ankle := Vector3.ZERO
+	var pitch := 0.0
+	var cyaw := 0.0
+	var contact := Vector3.ZERO # world point that carries the weight (heel, toe or under the ankle)
+	var clearance := 0.0        # lowest sole point above the ground
+
+const SIDE := ["l", "r"]
+var R := {}
+var g := {}
+var bp := {}
+var weapons := {}
+var ground := Callable()        # optional func(x, z) -> height; flat at the root height when unset
+
+var hip_off: Array[Vector3] = []
+var thigh: Array[Vector3] = []
+var shin: Array[Vector3] = []
+var heel: Array[Vector3] = []
+var toe: Array[Vector3] = []
+var sh_off: Array[Vector3] = []
+var uarm: Array[Vector3] = []
+var farm: Array[Vector3] = []
+var grip_off: Array[Vector3] = []
+var L1 := 0.0
+var L2 := 0.0
+var LA1 := 0.0
+var LA2 := 0.0
+var ankle_h := 0.0
+var torso_off := Vector3.ZERO
+var neck_off := Vector3.ZERO
+var pack_off := Vector3.ZERO
+var muzzle_off := Vector3.ZERO
+var gripl_off := Vector3.ZERO
+var lamp_off := Vector3.ZERO
+
+# ---- history (smoothing, gait, foot locks)
+var has_hist := false
+var feet: Array[Foot] = [Foot.new(), Foot.new()]
+var phase := 0.0
+var moving := false
+var idle_time := 0.0
+var prev_pos := Vector3.ZERO
+var prev_vel := Vector3.ZERO
+var acc := Vector3.ZERO
+var hips_yaw := 0.0
+var hips_yaw_v := 0.0
+var torso_yaw := 0.0
+var torso_yaw_v := 0.0
+var head_yaw := 0.0
+var head_yaw_v := 0.0
+var head_pitch := 0.0
+var head_pitch_v := 0.0
+var base_y := 0.0
+var base_y_v := 0.0
+var rec := 0.0
+var rec_v := 0.0
+var recb := 0.0
+var recb_v := 0.0
+var drop := 0.0
+
+# ---- outputs
+var xf := {}
+var info := {}
+
+func setup(rig: Dictionary, motion: Dictionary) -> void:
+	for k in rig["parts"]:
+		R[k] = _v(rig["parts"][k]["pos"])
+	var mk := {}
+	for k in rig["markers"]:
+		mk[k] = _v(rig["markers"][k]["pos"])
+	var pt := {}
+	for k in rig["points"]:
+		pt[k] = _v(rig["points"][k])
+	g = motion["gait"]
+	bp = motion["body"]
+	weapons = motion["weapons"]
+	for s in SIDE:
+		hip_off.append(R["leg_%s_upper" % s] - R["pelvis"])
+		thigh.append(R["leg_%s_lower" % s] - R["leg_%s_upper" % s])
+		shin.append(R["foot_%s" % s] - R["leg_%s_lower" % s])
+		heel.append(pt["heel_" + s] - R["foot_" + s])
+		toe.append(pt["toe_" + s] - R["foot_" + s])
+		sh_off.append(R["arm_%s_upper" % s] - R["torso"])
+		uarm.append(R["arm_%s_fore" % s] - R["arm_%s_upper" % s])
+		farm.append(R["hand_" + s] - R["arm_%s_fore" % s])
+		grip_off.append(pt["grip_" + s] - R["hand_" + s])
+	L1 = thigh[0].length()
+	L2 = shin[0].length()
+	LA1 = uarm[0].length()
+	LA2 = farm[0].length()
+	ankle_h = R["foot_l"].y
+	torso_off = R["torso"] - R["pelvis"]
+	neck_off = R["head"] - R["torso"]
+	pack_off = R["backpack"] - R["torso"]
+	muzzle_off = mk["muzzle"] - R["weapon"]
+	gripl_off = mk["grip_l"] - R["weapon"]
+	lamp_off = mk["head_lamp"] - R["head"]
+
+func reset() -> void:
+	has_hist = false
+
+# ------------------------------------------------------------------ small maths
+
+static func _v(a: Array) -> Vector3:
+	return Vector3(a[0], a[1], a[2])
+
+static func _sm(x: float) -> float:
+	x = clampf(x, 0.0, 1.0)
+	return x * x * (3.0 - 2.0 * x)
+
+static func _sm5(x: float) -> float:
+	x = clampf(x, 0.0, 1.0)
+	return x * x * x * (x * (x * 6.0 - 15.0) + 10.0)
+
+static func _wrap(a: float) -> float:
+	return wrapf(a, -PI, PI)
+
+static func _yawb(y: float) -> Basis:
+	return Basis(Vector3.UP, y)
+
+static func _h(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z)
+
+## Critically damped spring towards a target (exact for any step).
+static func _spring(x: float, v: float, target: float, omega: float, dt: float) -> Vector2:
+	var d := x - target
+	var t := (v + omega * d) * dt
+	var e := exp(-omega * dt)
+	return Vector2(target + (d + t) * e, (v - omega * t) * e)
+
+func _gh(x: float, z: float, fallback: float) -> float:
+	return ground.call(x, z) if ground.is_valid() else fallback
+
+## Orthonormal frame with Y along dir and X as close as possible to axis.
+static func _frame(dir: Vector3, axis: Vector3) -> Basis:
+	var y := dir.normalized()
+	var x := axis - y * axis.dot(y)
+	if x.length_squared() < 1e-10:
+		x = y.cross(Vector3.FORWARD)
+		if x.length_squared() < 1e-10:
+			x = y.cross(Vector3.RIGHT)
+	x = x.normalized()
+	return Basis(x, y, x.cross(y))
+
+## Analytic two-bone IK. Returns the middle joint; pole is the direction the joint bends towards.
+static func _ik(a: Vector3, t: Vector3, l1: float, l2: float, pole: Vector3) -> Vector3:
+	var n := t - a
+	var d := clampf(n.length(), absf(l1 - l2) + 1e-4, l1 + l2 - 1e-5)
+	n = n.normalized()
+	var ca := clampf((l1 * l1 + d * d - l2 * l2) / (2.0 * l1 * d), -1.0, 1.0)
+	var p := pole - n * pole.dot(n)
+	if p.length_squared() < 1e-10:
+		p = n.cross(Vector3.RIGHT)
+	p = p.normalized()
+	return a + n * (l1 * ca) + p * (l1 * sqrt(maxf(0.0, 1.0 - ca * ca)))
+
+# ------------------------------------------------------------------ gait
+
+var _cad := 1.5
+var _duty := 0.62
+var _stride_T := 1.0
+var _mw := 0.0     # moving weight 0..1
+var _rw := 0.0     # running weight 0..1
+var _lim := 1.0    # how far a planted foot may travel under the body in the current direction
+
+func _gait(speed: float, vdir: Vector3, hyaw: float) -> void:
+	_cad = float(g["cad0"]) + float(g["cad1"]) * speed
+	_duty = clampf(float(g["duty0"]) - float(g["duty1"]) * speed, float(g["duty_min"]), float(g["duty_max"]))
+	_mw = _sm((speed - 0.12) / 0.7)
+	_rw = _sm((speed - float(g["run_lo"])) / (float(g["run_hi"]) - float(g["run_lo"])))
+	# a leg can only sweep so far under the body in each direction; beyond that the cadence rises
+	var l := _yawb(-hyaw) * vdir
+	var lz: float = g["reach_fwd"] if l.z >= 0.0 else g["reach_back"]
+	_lim = 1.0 / sqrt(pow(l.x / float(g["reach_side"]), 2.0) + pow(l.z / lz, 2.0) + 1e-9) if speed > 1e-4 else 1.0
+	var travel := speed * _duty * 2.0 / _cad
+	if travel > _lim:
+		_cad *= travel / _lim
+	_stride_T = 2.0 / _cad
+
+func _width(vdir: Vector3, hyaw: float) -> float:
+	var l := _yawb(-hyaw) * vdir
+	return lerpf(float(g["width"]), float(g["width_side"]), absf(l.x) * _mw)
+
+func _stance_pitch(a: float, fz: float) -> float:
+	var hs := deg_to_rad(lerpf(float(g["heel_strike"]), float(g["heel_strike_run"]), _rw))
+	var to := deg_to_rad(lerpf(float(g["toe_off"]), float(g["toe_off_run"]), _rw))
+	var a1 := 0.16
+	var a2 := lerpf(0.58, 0.42, _rw)
+	var p := 0.0
+	if a < a1:
+		p = -hs * _sm(1.0 - a / a1)
+	elif a > a2:
+		p = to * _sm((a - a2) / (1.0 - a2))
+	if fz < 0.0:
+		p *= 0.55      # walking backwards the roll runs toe to heel and is shallower
+	return p * fz * _mw
+
+func _foot_ankle(i: int, p0: Vector3, yaw: float, pitch: float) -> Vector3:
+	if absf(pitch) < 1e-6:
+		return p0
+	var by := _yawb(yaw)
+	var c: Vector3 = heel[i] if pitch < 0.0 else toe[i]
+	return p0 + by * c - by * (Basis(Vector3.RIGHT, pitch) * c)
+
+func _home(i: int, pos: Vector3, hyaw: float, width: float) -> Vector3:
+	var sx := 1.0 if i == 0 else -1.0
+	var p := pos + _yawb(hyaw) * Vector3(sx * width, 0.0, sx * float(g["stance_stagger"]) * (1.0 - _mw))
+	return Vector3(p.x, _gh(p.x, p.z, pos.y) + ankle_h, p.z)
+
+func _lift(f: Foot, idle: bool, T: float) -> void:
+	f.planted = false
+	f.u = 0.0
+	f.lift_p = f.ankle
+	f.lift_yaw = f.cyaw
+	f.lift_pitch = f.pitch
+	f.idle = idle
+	f.T = T
+
+func _land(f: Foot, p0: Vector3, yaw: float) -> void:
+	f.planted = true
+	f.p0 = p0
+	f.yaw = yaw
+	f.a = 0.0
+	f.u = 0.0
+	f.idle = false
+	f.since = 0.0
+
+## Stateless start: where the feet would be if the actor had always been moving like this.
+func _cold(pos: Vector3, vh: Vector3, speed: float, hyaw: float) -> void:
+	var vdir := vh / speed if speed > 1e-4 else Vector3.ZERO
+	_gait(speed, vdir, hyaw)
+	moving = speed > float(g["v_min"])
+	idle_time = 10.0
+	var w := _width(vdir, hyaw)
+	for i in 2:
+		var f := feet[i]
+		f.since = 1.0
+		f.idle = false
+		var home := _home(i, pos, hyaw, w)
+		var sx := 1.0 if i == 0 else -1.0
+		var yaw := hyaw + sx * deg_to_rad(float(g["toe_flare"])) * (1.0 - _mw)
+		if not moving:
+			_land(f, home, yaw)
+			f.a = 0.5
+			continue
+		var ph := fposmod(Vector3(pos.x, 0, pos.z).dot(vdir) / (speed * _stride_T) + 0.5 * i, 1.0)
+		if i == 0:
+			phase = ph
+		var Tst := _duty * _stride_T
+		var Tsw := _stride_T - Tst
+		var fz := vdir.dot(_yawb(yaw) * Vector3.BACK)
+		if ph < _duty:
+			var a := ph / _duty
+			_land(f, home + vh * Tst * (0.5 - a), yaw)
+			f.a = a
+		else:
+			var u := (ph - _duty) / (1.0 - _duty)
+			f.planted = false
+			f.u = u
+			var lp := home - vh * (u * Tsw) - vh * Tst * 0.5
+			f.lift_pitch = _stance_pitch(1.0, fz)
+			f.lift_p = _foot_ankle(i, lp, yaw, f.lift_pitch)
+			f.lift_yaw = yaw
+
+## Where a foot is in its own cycle: stance takes [0, duty), swing takes [duty, 1).
+func _cyc(f: Foot) -> float:
+	return f.a * _duty if f.planted else _duty + clampf(f.u, 0.0, 1.0) * (1.0 - _duty)
+
+func _step_feet(pos: Vector3, vh: Vector3, speed: float, hyaw_t: float, dt: float) -> void:
+	var vdir := vh / speed if speed > 1e-4 else Vector3.ZERO
+	_gait(speed, vdir, hyaw_t)
+	var vmin: float = g["v_min"]
+	var was := moving
+	moving = speed > (vmin * 0.6 if moving else vmin)
+	var w := _width(vdir, hyaw_t)
+	var Tst := _duty * _stride_T
+	var Tsw := _stride_T - Tst
+	var flare := deg_to_rad(float(g["toe_flare"])) * (1.0 - _mw)
+	if moving and not was:
+		# start: the trailing foot goes first, the other is set half a cycle behind it
+		var first := 0 if (feet[0].p0 - pos).dot(vdir) < (feet[1].p0 - pos).dot(vdir) else 1
+		if not feet[first].planted:
+			first = 1 - first
+		var ff := feet[first]
+		var fo := feet[1 - first]
+		if ff.planted and fo.planted:
+			ff.a = 1.0
+			fo.a = clampf((_duty - 0.5) / _duty, 0.0, 0.9)
+		elif ff.planted:
+			ff.a = clampf(fposmod(_cyc(fo) - 0.5, 1.0) / _duty, 0.0, 0.95)
+	if not moving and was:
+		for f in feet:
+			if not f.planted and not f.idle:
+				f.idle = true
+				f.T = maxf(0.1, (1.0 - f.u) * Tsw) / maxf(1.0 - f.u, 0.05)
+		idle_time = 0.0
+	if moving:
+		idle_time = 0.0
+	else:
+		idle_time += dt
+	# each foot runs its own clock; the two are drawn towards opposite phase, so timing changes never jump
+	var e := wrapf(_cyc(feet[1]) - _cyc(feet[0]) - 0.5, -0.5, 0.5)
+	for i in 2:
+		var f := feet[i]
+		var o := feet[1 - i]
+		var sx := 1.0 if i == 0 else -1.0
+		var rate := clampf(1.0 + (e if i == 0 else -e) * 2.0, 0.6, 1.6)
+		if o.idle or f.idle:
+			rate = 1.0
+		f.since += dt
+		if f.planted:
+			if moving:
+				f.a += dt / Tst * rate
+				if f.a >= 1.0:
+					f.a = 1.0
+					if (o.planted or _rw > 0.5) and f.since > 0.06:
+						_lift(f, false, Tsw)
+			else:
+				f.a = 0.5
+		if not f.planted:
+			var t_rem := 0.0
+			if f.idle:
+				f.u += dt / f.T
+				t_rem = (1.0 - f.u) * f.T
+			else:
+				f.u += dt / Tsw * rate
+				t_rem = (1.0 - f.u) * Tsw
+			var yaw_t := hyaw_t + sx * flare
+			var home := _home(i, pos + vh * maxf(t_rem, 0.0), hyaw_t, w)
+			var half := vh * (Tst * 0.5) * _mw
+			if half.length() > _lim * 0.5:
+				half = half.normalized() * _lim * 0.5
+			var tgt := home + half
+			tgt.y = _gh(tgt.x, tgt.z, pos.y) + ankle_h
+			if f.u >= 1.0:
+				_land(f, f.p0, f.yaw)      # it lands where it was heading, not on a new target
+			else:
+				f.p0 = tgt
+				f.yaw = yaw_t
+	phase = _cyc(feet[0])
+	if not moving and feet[0].planted and feet[1].planted:
+		# corrective steps: square the stance up, one foot at a time
+		var worst := -1
+		var worst_e := 0.0
+		var thr: float = g["settle_err"] if idle_time > float(g["settle_after"]) else g["idle_err"]
+		for i in 2:
+			var f := feet[i]
+			var sx := 1.0 if i == 0 else -1.0
+			var home := _home(i, pos, hyaw_t, w)
+			var er := _h(f.p0 - home).length() / thr
+			er = maxf(er, absf(_wrap(f.yaw - hyaw_t - sx * flare)) / deg_to_rad(float(g["idle_yaw_err"])))
+			if er > 1.0 and er > worst_e and feet[1 - i].since > 0.12:
+				worst = i
+				worst_e = er
+		if worst >= 0:
+			_lift(feet[worst], true, float(g["idle_step_T"]))
+
+func _pose_foot(i: int, f: Foot, vdir: Vector3, base: float) -> void:
+	if f.planted:
+		var fz := vdir.dot(_yawb(f.yaw) * Vector3.BACK)
+		f.pitch = _stance_pitch(f.a, fz)
+		f.cyaw = f.yaw
+		f.ankle = _foot_ankle(i, f.p0, f.yaw, f.pitch)
+	else:
+		var u := clampf(f.u, 0.0, 1.0)
+		var s := _sm5(u)
+		var fz := vdir.dot(_yawb(f.yaw) * Vector3.BACK)
+		var end_pitch := _stance_pitch(0.0, fz)
+		var end := _foot_ankle(i, f.p0, f.yaw, end_pitch)
+		var dist := _h(end - f.lift_p).length()
+		var H: float = 0.03 + 0.1 * minf(dist, 0.5) if f.idle else minf(float(g["lift0"]) + float(g["lift1"]) * dist * _cad, float(g["lift_max"]))
+		var hump := sin(PI * pow(u, lerpf(0.9, 0.7, _rw)))
+		f.ankle = f.lift_p.lerp(end, s) + Vector3.UP * (H * hump)
+		f.cyaw = f.lift_yaw + _wrap(f.yaw - f.lift_yaw) * s
+		var kick := deg_to_rad(float(g["kick_run"])) * _rw * maxf(fz, 0.0) * sin(PI * minf(u * 1.6, 1.0))
+		f.pitch = lerpf(f.lift_pitch, end_pitch, _sm(u * 1.25)) + kick
+	# never through the ground
+	var b := _yawb(f.cyaw) * Basis(Vector3.RIGHT, f.pitch)
+	var hw := f.ankle + b * heel[i]
+	var tw := f.ankle + b * toe[i]
+	var gy := _gh(f.ankle.x, f.ankle.z, base)
+	var low := minf(hw.y, tw.y) - gy
+	if not f.planted:
+		# a swinging foot keeps clear of the ground except at the very start and end, so a toe never drags
+		var need := (0.012 if f.idle else 0.03) * minf(_sm(f.u / 0.12), _sm((1.0 - f.u) / 0.1))
+		if low < need:
+			f.ankle.y += need - low
+			low = need
+	f.clearance = low
+	if f.pitch < -1e-4:
+		f.contact = f.ankle + b * heel[i]
+	elif f.pitch > 1e-4:
+		f.contact = f.ankle + b * toe[i]
+	else:
+		f.contact = f.ankle - Vector3.UP * ankle_h
+
+# ------------------------------------------------------------------ main
+
+func _hip_offset(th: float) -> float:
+	var a := absf(th)
+	var s := signf(th)
+	var q := PI / 4.0
+	if a <= q:
+		return th
+	if a <= 3.0 * q:
+		return s * (2.0 * q - a)
+	return s * (a - PI)
+
+func solve(st: Dictionary, events: Array, dt: float) -> void:
+	var pos: Vector3 = st["pos"]
+	var vel: Vector3 = st.get("vel", Vector3.ZERO)
+	var facing: float = st.get("facing", 0.0)
+	var aim: Vector3 = st.get("aim", pos + _yawb(facing) * Vector3(0, 1.2, 10))
+	var aw: float = clampf(st.get("aim_weight", 0.0), 0.0, 1.0)
+	var time: float = st.get("time", 0.0)
+	var wname: String = String(st.get("weapon", "rivet_driver"))
+	var wp: Dictionary = weapons.get(wname, weapons["rivet_driver"])
+	var vh := _h(vel)
+	var speed := vh.length()
+	var vdir := vh / speed if speed > 1e-4 else Vector3.ZERO
+	var cold := not has_hist or dt <= 0.0 or (pos - prev_pos).length() > maxf(1.0, speed * dt * 4.0 + 0.5)
+	if cold:
+		dt = 0.0
+
+	# ---- where the hips point: along the travel when that is near the aim, square to the aim when strafing,
+	# backwards-facing when backpedalling; never further from the aim than the spine can twist
+	var aim_yaw := facing
+	var ah := _h(aim - pos)
+	if ah.length() > 0.3:
+		aim_yaw = atan2(ah.x, ah.z)
+	var look_yaw := facing + _wrap(aim_yaw - facing) * aw
+	_mw = _sm((speed - 0.12) / 0.7)
+	var hyaw_t := facing
+	if speed > 0.05:
+		hyaw_t = facing + _hip_offset(_wrap(atan2(vdir.x, vdir.z) - facing)) * _mw
+	var tw_max := deg_to_rad(float(bp["twist_max"]))
+	var hip_max := deg_to_rad(float(bp["hips_max"]))
+	hyaw_t = look_yaw - clampf(_wrap(look_yaw - hyaw_t), -hip_max, hip_max)
+	if cold:
+		hips_yaw = hyaw_t
+		hips_yaw_v = 0.0
+	else:
+		var r := _spring(_wrap(hips_yaw - hyaw_t), hips_yaw_v, 0.0, float(bp["hips_omega"]), dt)
+		hips_yaw = hyaw_t + r.x
+		hips_yaw_v = r.y
+	hips_yaw = look_yaw - clampf(_wrap(look_yaw - hips_yaw), -hip_max, hip_max)
+
+	# ---- acceleration (for lean)
+	if cold:
+		acc = Vector3.ZERO
+	else:
+		var raw := (vh - _h(prev_vel)) / dt
+		if raw.length() > 30.0:
+			raw = raw.normalized() * 30.0
+		acc = acc.lerp(raw, 1.0 - exp(-8.0 * dt))
+
+	# ---- feet
+	if cold:
+		_cold(pos, vh, speed, hyaw_t)
+		base_y = pos.y
+		base_y_v = 0.0
+		rec = 0.0; rec_v = 0.0; recb = 0.0; recb_v = 0.0
+		drop = 0.0
+	else:
+		_step_feet(pos, vh, speed, hyaw_t, dt)
+	for i in 2:
+		_pose_foot(i, feet[i], vdir, pos.y)
+
+	# ---- pelvis
+	var by_t := 0.0
+	for f in feet:
+		by_t += (f.p0.y - ankle_h) * 0.5
+	if cold:
+		base_y = by_t
+	else:
+		var rb := _spring(base_y, base_y_v, by_t, 14.0, dt)
+		base_y = rb.x
+		base_y_v = rb.y
+	var psi := fposmod(phase * 2.0, 1.0)
+	var bob_w := -float(g["bob_walk"]) * cos(TAU * psi) * minf(1.0, speed / 1.2)
+	var bob_r := -float(g["bob_run"]) * cos(TAU * (psi - _duty))
+	var bob := _mw * lerpf(bob_w, bob_r, _rw)
+	var crouch := lerpf(float(g["crouch_idle"]), lerpf(float(g["crouch_walk"]), float(g["crouch_run"]), _rw), _mw)
+	var c2 := cos(TAU * (phase - _duty * 0.5))
+	var sway := _mw * lerpf(float(g["sway_walk"]), float(g["sway_run"]), _rw) * c2
+	var roll_g := _mw * deg_to_rad(lerpf(float(g["roll_walk"]), float(g["roll_run"]), _rw)) * c2
+	var fwd_frac := vdir.dot(_yawb(hips_yaw) * Vector3.BACK)
+	var yaw_osc := -_mw * deg_to_rad(lerpf(float(g["yaw_walk"]), float(g["yaw_run"]), _rw)) * cos(TAU * phase) * fwd_frac
+	# breathing and a slow weight shift when standing
+	var breath := sin(time * TAU * 0.27)
+	var shift := sin(time * TAU * 0.07 + 1.3) * (1.0 - _mw)
+	sway += 0.012 * shift
+	var lean_w := vh * deg_to_rad(float(g["lean_v"])) + acc * deg_to_rad(float(g["lean_a"]))
+	var lmax := deg_to_rad(float(g["lean_max"]))
+	if lean_w.length() > lmax:
+		lean_w = lean_w.normalized() * lmax
+	var lp := _yawb(-hips_yaw) * lean_w
+	var Bh := _yawb(hips_yaw)
+	var Bp := _yawb(hips_yaw + yaw_osc) * Basis(Vector3.RIGHT, lp.z * 0.35) * Basis(Vector3.BACK, roll_g - lp.x * 0.35 + 0.012 * shift)
+	var pel := Vector3(pos.x, base_y + R["pelvis"].y - crouch + bob, pos.z) + Bh * Vector3(sway, 0, 0)
+	# the pelvis rides the planted feet: it gives way so that every planted leg can reach
+	var leg_max := (L1 + L2) * 0.994
+	var want_drop := 0.0
+	for i in 2:
+		var f := feet[i]
+		var hip := pel + Bp * hip_off[i]
+		# a foot about to land counts too, so the body starts to sink before the leg has to reach
+		var k := 1.0 if f.planted else _sm((f.u - 0.45) / 0.55)
+		var tgt := f.ankle if f.planted else f.p0
+		var d := tgt - hip
+		if k > 0.0 and d.length() > leg_max:
+			var dh2 := d.x * d.x + d.z * d.z
+			var room := leg_max * leg_max - dh2
+			var floor_h := 0.45
+			if room < floor_h * floor_h:
+				if f.planted:
+					var dh := sqrt(dh2)
+					var pull := dh - sqrt(leg_max * leg_max - floor_h * floor_h)
+					pel += Vector3(d.x, 0, d.z) / dh * pull
+					if moving and feet[1 - i].planted:
+						f.a = 1.0      # too far behind to stand on: lift it
+				room = floor_h * floor_h
+			want_drop = maxf(want_drop, ((hip.y - tgt.y) - sqrt(room)) * k)
+	# sink at once when a leg needs it, rise again gently
+	drop = want_drop if cold else maxf(want_drop, drop - 0.9 * dt - (drop - want_drop) * minf(1.0, 6.0 * dt))
+	pel.y -= drop
+	for i in 2:
+		var f := feet[i]
+		if not f.planted:
+			var hip := pel + Bp * hip_off[i]
+			var d := f.ankle - hip
+			if d.length() > leg_max:
+				f.ankle = hip + d.normalized() * leg_max
+
+	# ---- recoil
+	for e in events:
+		if String(e.get("type", "")) == "fire":
+			var rc: Dictionary = wp["recoil"]
+			rec_v += float(rc["kick"]) * sqrt(float(rc["k"])) * 2.0
+			recb_v += sqrt(float(rc["body_k"])) * 2.0
+	if dt > 0.0:
+		var rc: Dictionary = wp["recoil"]
+		var n := 2
+		for _i in n:
+			var h := dt / n
+			rec_v += (-float(rc["k"]) * rec - float(rc["c"]) * rec_v) * h
+			rec += rec_v * h
+			recb_v += (-float(rc["body_k"]) * recb - float(rc["body_c"]) * recb_v) * h
+			recb += recb_v * h
+	var rcd: Dictionary = wp["recoil"]
+	var rec_n := rec / float(rcd["kick"])
+
+	# ---- torso
+	var torso_p := pel + Bp * torso_off
+	var ty_t := look_yaw + deg_to_rad(float(wp["torso_yaw"])) * aw
+	var pel_yaw := hips_yaw + yaw_osc
+	ty_t = pel_yaw + clampf(_wrap(ty_t - pel_yaw), -tw_max, tw_max)
+	if cold:
+		torso_yaw = ty_t
+		torso_yaw_v = 0.0
+	else:
+		var r2 := _spring(_wrap(torso_yaw - ty_t), torso_yaw_v, 0.0, float(bp["torso_omega"]), dt)
+		torso_yaw = ty_t + r2.x
+		torso_yaw_v = r2.y
+	# the upper body is what aims the weapon: it may lag the aim only a little, or the arms could not follow
+	var band := deg_to_rad(lerpf(40.0, float(bp["torso_band"]), aw))
+	torso_yaw = ty_t + clampf(_wrap(torso_yaw - ty_t), -band, band)
+	torso_yaw = pel_yaw + clampf(_wrap(torso_yaw - pel_yaw), -tw_max, tw_max)
+	var ty := torso_yaw - yaw_osc * 0.6 * (1.0 - 0.6 * aw) + deg_to_rad(float(rcd["twist"])) * -recb
+	var chest := torso_p + Vector3.UP * float(bp["aim_origin_y"])
+	var ad := aim - chest
+	var aim_pitch := clampf(atan2(ad.y, maxf(_h(ad).length(), 0.3)), -deg_to_rad(float(bp["aim_pitch_max"])), deg_to_rad(float(bp["aim_pitch_max"])))
+	var lt := _yawb(-ty) * lean_w
+	var t_pitch := lt.z - aim_pitch * float(bp["torso_pitch_share"]) * aw - deg_to_rad(float(rcd["pitch"])) * recb + 0.006 * breath
+	var Bt := _yawb(ty) * Basis(Vector3.RIGHT, t_pitch) * Basis(Vector3.BACK, -lt.x - roll_g * 0.5)
+	var sh: Array[Vector3] = [torso_p + Bt * sh_off[0], torso_p + Bt * sh_off[1]]
+	var C := torso_p + Bt * Vector3(0, float(bp["aim_origin_y"]), 0)
+
+	# ---- weapon: exactly on the aim line, pivoting about the rear grip; then the hands, fixed to the weapon.
+	# If an arm cannot reach, the whole weapon is drawn in towards that shoulder and the aim is solved again.
+	var grip_a := _v(wp["grip"])
+	var pmax := deg_to_rad(float(bp["aim_pitch_max"]))
+	var arm_max := (LA1 + LA2) * 0.985
+	var adj := Vector3.ZERO
+	var wy := aim_yaw
+	var wpitch := 0.0
+	var Pg := C
+	var Bw_r := Basis.IDENTITY
+	var hr := Basis.IDENTITY
+	var hl := Basis.IDENTITY
+	var wr := C
+	var wl := C
+	var in_limits := true
+	for _it in 4:
+		for _k in 4:
+			Pg = C + _yawb(wy) * grip_a + adj
+			var Bw0 := _yawb(wy) * Basis(Vector3.RIGHT, -wpitch)
+			var bore := Pg + Bw0 * Vector3(muzzle_off.x, muzzle_off.y, 0.0)
+			var d := aim - bore
+			wy = atan2(d.x, d.z)
+			wpitch = atan2(d.y, maxf(_h(d).length(), 1e-3))
+		in_limits = absf(wpitch) <= pmax and ah.length() > 1.0
+		wpitch = clampf(wpitch, -pmax, pmax)
+		var Bw := _yawb(wy) * Basis(Vector3.RIGHT, -wpitch)
+		if aw < 1.0:
+			var Br := _yawb(ty + deg_to_rad(float(wp["ready_yaw"]))) * Basis(Vector3.RIGHT, -deg_to_rad(float(wp["ready_pitch"])))
+			var Pr := C + _yawb(ty) * _v(wp["ready_grip"]) + adj
+			var k := _sm(aw)
+			Bw = Basis(Br.get_rotation_quaternion().slerp(Bw.get_rotation_quaternion(), k))
+			Pg = Pr.lerp(Pg, k)
+		# recoil: straight back along the bore, a small rise about the rear grip
+		Bw_r = Bw * Basis(Vector3.RIGHT, -deg_to_rad(float(rcd["rise"])) * rec_n)
+		Pg -= Bw.z * rec
+		hr = Bw_r * Basis(Vector3.RIGHT, -PI * 0.5 + deg_to_rad(float(wp["grip_rake"])))
+		wr = Pg - hr * grip_off[1]
+		var Pl := Pg + Bw_r * gripl_off
+		# the left hand turns about the carry handle so the wrist points back up the arm
+		var dl := Bw_r.inverse() * (sh[0] - Pl)
+		var roll_l := clampf(atan2(-dl.x, dl.y), deg_to_rad(-85.0), deg_to_rad(-5.0))
+		hl = Bw_r * Basis(Vector3.BACK, roll_l)
+		wl = Pl - hl * grip_off[0]
+		var over_r := maxf((wr - sh[1]).length() - arm_max, 0.0)
+		var over_l := maxf((wl - sh[0]).length() - arm_max, 0.0)
+		info["reach_over"] = over_r + over_l
+		if over_r + over_l < 1e-5:
+			break
+		adj -= (wr - sh[1]).normalized() * over_r + (wl - sh[0]).normalized() * over_l
+	var muzzle := Pg + Bw_r * muzzle_off
+
+	# ---- head: leads the turn, looks where the weapon points
+	var hy_t := ty + clampf(_wrap(look_yaw - ty), -deg_to_rad(float(bp["head_yaw_max"])), deg_to_rad(float(bp["head_yaw_max"])))
+	var hp_t := aim_pitch * 0.7 * aw
+	if cold:
+		head_yaw = hy_t; head_yaw_v = 0.0; head_pitch = hp_t; head_pitch_v = 0.0
+	else:
+		var r3 := _spring(_wrap(head_yaw - hy_t), head_yaw_v, 0.0, float(bp["head_omega"]), dt)
+		head_yaw = hy_t + r3.x
+		head_yaw_v = r3.y
+		var r4 := _spring(head_pitch, head_pitch_v, hp_t, float(bp["head_omega"]), dt)
+		head_pitch = r4.x
+		head_pitch_v = r4.y
+	head_yaw = ty + clampf(_wrap(head_yaw - ty), -deg_to_rad(float(bp["head_yaw_max"])), deg_to_rad(float(bp["head_yaw_max"])))
+	var Bhd := _yawb(head_yaw) * Basis(Vector3.RIGHT, -head_pitch + t_pitch * 0.3)
+
+	# ---- write parts
+	xf["pelvis"] = Transform3D(Bp, pel)
+	xf["torso"] = Transform3D(Bt, torso_p)
+	xf["head"] = Transform3D(Bhd, torso_p + Bt * neck_off)
+	xf["backpack"] = Transform3D(Bt, torso_p + Bt * pack_off)
+	xf["weapon"] = Transform3D(Bw_r, Pg)
+	xf["hand_r"] = Transform3D(hr, wr)
+	xf["hand_l"] = Transform3D(hl, wl)
+	var poles: Array[Vector3] = [Bt * _v(wp["pole_l"]), Bt * _v(wp["pole_r"])]
+	var wrists: Array[Vector3] = [wl, wr]
+	var hands: Array[Basis] = [hl, hr]
+	for i in 2:
+		var s: String = SIDE[i]
+		var el := _ik(sh[i], wrists[i], LA1, LA2, poles[i])
+		var ax := (el - sh[i]).cross(wrists[i] - el)
+		if ax.length_squared() < 1e-9:
+			ax = (el - sh[i]).cross(poles[i])
+		var bu := _frame(el - sh[i], ax) * _frame(uarm[i], Vector3.LEFT).inverse()
+		var bf := _frame(wrists[i] - el, ax) * _frame(farm[i], Vector3.LEFT).inverse()
+		xf["arm_%s_upper" % s] = Transform3D(bu, sh[i])
+		xf["arm_%s_fore" % s] = Transform3D(bf, el)
+		var straight := (wrists[i] - sh[i]).length() / (LA1 + LA2)
+		info["elbow_%s" % s] = rad_to_deg((el - sh[i]).angle_to(wrists[i] - el))
+		info["arm_ext_%s" % s] = straight
+		info["wrist_%s" % s] = rad_to_deg((bf * farm[i].normalized()).angle_to(hands[i] * farm[i].normalized()))
+		info["wrist_err_%s" % s] = (el + bf * farm[i] - wrists[i]).length()
+	for i in 2:
+		var s: String = SIDE[i]
+		var f := feet[i]
+		var sx := 1.0 if i == 0 else -1.0
+		var hip := pel + Bp * hip_off[i]
+		var kyaw := (hips_yaw + yaw_osc) + _wrap(f.cyaw - hips_yaw - yaw_osc) * 0.5
+		var pole := _yawb(kyaw) * Vector3(sx * 0.1, 0.0, 1.0)
+		var kn := _ik(hip, f.ankle, L1, L2, pole)
+		var ax := (kn - hip).cross(f.ankle - kn)
+		if ax.length_squared() < 1e-9:
+			ax = _yawb(kyaw) * Vector3.RIGHT
+		var bu := _frame(kn - hip, ax) * _frame(thigh[i], Vector3.RIGHT).inverse()
+		var bl := _frame(f.ankle - kn, ax) * _frame(shin[i], Vector3.RIGHT).inverse()
+		xf["leg_%s_upper" % s] = Transform3D(bu, hip)
+		xf["leg_%s_lower" % s] = Transform3D(bl, kn)
+		xf["foot_" + s] = Transform3D(_yawb(f.cyaw) * Basis(Vector3.RIGHT, f.pitch), f.ankle)
+		var fwd := _yawb(kyaw) * Vector3.BACK
+		var mid := hip.lerp(f.ankle, 0.5)
+		info["knee_%s" % s] = rad_to_deg((kn - hip).angle_to(f.ankle - kn)) * signf((kn - mid).dot(fwd) + 1e-9)
+		info["leg_err_%s" % s] = (kn + bl * shin[i] - f.ankle).length()
+		info["planted_%s" % s] = f.planted
+		info["contact_%s" % s] = f.contact
+		info["clear_%s" % s] = f.clearance
+		info["foot_pitch_%s" % s] = rad_to_deg(f.pitch)
+	info["muzzle"] = muzzle
+	info["bore"] = Bw_r.z
+	info["aim_err"] = rad_to_deg(Bw_r.z.angle_to(aim - muzzle))
+	info["in_limits"] = in_limits and aw >= 1.0
+	info["twist"] = rad_to_deg(_wrap(ty - pel_yaw))
+	info["phase"] = phase
+	info["moving"] = moving
+	info["drop"] = drop
+	info["lamp"] = xf["head"] * lamp_off
+	info["cold"] = cold
+	has_hist = true
+	prev_pos = pos
+	prev_vel = vel

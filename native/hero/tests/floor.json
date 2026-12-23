@@ -1,0 +1,4 @@
+{
+ "_doc": "The measured floor. Thresholds are read-only once written: add checks freely, never loosen one.",
+ "nan": ["max", 0]
+}
