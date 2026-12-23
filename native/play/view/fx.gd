@@ -225,10 +225,11 @@ func on_event(type: int, actor: int, part: int, pos: Vector3, dir: Vector3, f: f
 			flash(pos, 0.9, 0.07, Color(1.0, 0.2, 0.15))
 			sparks(pos, dir, 14, 8.0, Color(1.0, 0.3, 0.2), 1.4)
 		PD.EV_EXPLODE:
-			flash(pos, f * 0.9, 0.22, Color(1.0, 0.85, 0.6), f * 5.0)
-			flash(pos, f * 0.5, 0.1, Color(1, 1, 1), f * 6.0)
+			# two bright frames at the heart, then light, rings and sparks carry it: no growing ball
+			flash(pos, f * 0.42, 0.05, Color(1, 1, 1))
+			flash(pos, f * 0.25, 0.12, Color(1.0, 0.8, 0.45))
 			light(pos + Vector3(0, 1.0, 0), Color(1.0, 0.7, 0.35), 16.0, 0.4, f * 4.0)
-			sparks(pos, Vector3.UP, 90, 16.0, Color(1.0, 0.6, 0.15), 2.0)
+			sparks(pos, Vector3.UP, 140, 17.0, Color(1.0, 0.6, 0.15), 2.0)
 			ring(pos, f * 2.0, 0.35, Color(1.0, 0.6, 0.25))
 			ring(pos, f * 1.2, 0.5, Color(1.0, 0.85, 0.6))
 		PD.EV_OVERHEAT:

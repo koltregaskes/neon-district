@@ -935,6 +935,8 @@ func _think(a: Actor) -> void:
 func _choose_attack(a: Actor) -> bool:
 	if tokens_used >= c_tokens or token_cd > 0:
 		return false
+	if not a.sees:
+		return false       # cover works: nothing swings through a wall
 	var d := a.def
 	var to := a.target - a.pos
 	var dist := to.length()
@@ -1034,8 +1036,8 @@ func _shock(a: Actor, pi: int, fn: int) -> void:
 		PD.FN_LEG:
 			a.slow_t = c_shock_slow
 		PD.FN_TOOL:
-			if a.state == PD.ST_WINDUP:
-				_stagger(a, c_stagger)
+			if a.state == PD.ST_WINDUP and a.def.actions[a.action].needs == pi:
+				_stagger(a, c_stagger, true)
 			for k in a.def.actions.size():
 				if a.def.actions[k].needs == pi:
 					a.act_cd[k] = maxi(a.act_cd[k], c_shock_slow)
@@ -1043,7 +1045,7 @@ func _shock(a: Actor, pi: int, fn: int) -> void:
 			a.part_hp[pi] -= a.def.part_hp[pi] * 0.5
 		_:
 			a.poise -= 60.0
-			_stagger(a, c_stagger)
+			_stagger(a, c_stagger, a.state != PD.ST_WINDUP)
 
 func _break_part(a: Actor, pi: int, dir: Vector3, force: float) -> void:
 	var d := a.def
@@ -1075,11 +1077,22 @@ func _break_part(a: Actor, pi: int, dir: Vector3, force: float) -> void:
 	if a.state == PD.ST_ACTIVE:
 		if d.actions[a.action].needs == pi:
 			_set_state(a, PD.ST_RECOVER, d.actions[a.action].recover)
+	elif fn == PD.FN_CELL:
+		_stagger(a, c_fuse + 8, true)
+	elif a.state == PD.ST_WINDUP:
+		# an attack that is winding up is only stopped by taking away what it needs: the tool doing it, or the
+		# legs under it. Breaking anything else hurts the machine but the blow still comes.
+		if not action_usable(a, d.actions[a.action]):
+			_stagger(a, c_break_stagger, true)
 	else:
-		_stagger(a, (c_fuse + 8) if fn == PD.FN_CELL else c_break_stagger)
+		_stagger(a, c_break_stagger, true)
 
-func _stagger(a: Actor, ticks: int) -> void:
+func _stagger(a: Actor, ticks: int, force: bool = false) -> void:
 	var st := a.state
+	if st == PD.ST_WINDUP and not force:
+		# committed to the blow: shrugging off knockback is what makes the wind-up a real threat
+		a.poise = maxf(a.poise, 1.0)
+		return
 	if st == PD.ST_IDLE or st == PD.ST_MOVE or st == PD.ST_WINDUP or st == PD.ST_RECOVER or st == PD.ST_STAGGER:
 		if st == PD.ST_STAGGER and a.state_len - a.state_t >= ticks:
 			a.poise = a.def.poise

@@ -46,6 +46,12 @@ var event_log: Array = []
 var paused: bool = false
 var end_timer: float = 0.0
 var latency_probe_tick: int = -1
+# input to picture probe: for each fresh fire or dodge press, the physics frame that read it and the
+# rendered frame on which the body was first told about the result
+var probe_prev_buttons: int = 0
+var probe_press_pf: int = -1
+var probe_kind: String = ""
+var probe_samples: Array = []
 var time_scale_view: float = 1.0
 
 func _ready() -> void:
@@ -152,7 +158,14 @@ func _physics_process(_delta: float) -> void:
 	else:
 		reader.sample(sim, rig, frame)
 	recording.record(frame)
+	var fresh := frame.buttons & ~probe_prev_buttons
+	probe_prev_buttons = frame.buttons
 	sim.step(frame)
+	if probe_press_pf < 0 and sim.hitstop == 0:
+		if (fresh & PD.B_DODGE) != 0 and sim.player.state == PD.ST_DODGE and sim.player.state_t <= 1:
+			probe_press_pf = Engine.get_physics_frames(); probe_kind = "dodge"
+		elif (fresh & PD.B_FIRE) != 0 and sim.p_wstate == PD.W_COOLDOWN and sim.p_wt <= 1:
+			probe_press_pf = Engine.get_physics_frames(); probe_kind = "fire"
 	_dispatch()
 
 func _body_event(actor: int, type: String, part: String, pos: Vector3, dir: Vector3, force: float, socket: String) -> void:
@@ -295,6 +308,20 @@ func _process(delta: float) -> void:
 	var ppos := p_prev_pos.lerp(p.pos, alpha)
 	var pyaw := lerp_angle(p_prev_yaw, p.yaw, alpha)
 	_fill_state(player_state, p, ppos, pyaw, alpha)
+	if probe_press_pf >= 0:
+		var shown := false
+		if probe_kind == "dodge":
+			shown = player_state["action"] == &"dodge"
+		else:
+			for pe: Dictionary in player_events:
+				if pe["type"] == "fire": shown = true
+		if shown:
+			if probe_samples.size() < 64:
+				probe_samples.append({"kind": probe_kind, "ticks_from_read_to_picture": Engine.get_physics_frames() - probe_press_pf})
+			probe_press_pf = -1
+		elif Engine.get_physics_frames() - probe_press_pf > 30:
+			probe_samples.append({"kind": probe_kind, "ticks_from_read_to_picture": -1})
+			probe_press_pf = -1
 	player_body.call("present", player_state, player_events, vis_delta)
 	player_events.clear()
 	for i in PlaySim.MAX_MACHINES:
@@ -327,7 +354,7 @@ func _process(delta: float) -> void:
 	rig.foci_n = 1
 	for i in PlaySim.MAX_MACHINES:
 		var m := sim.machines[i]
-		if m.alive and rig.foci_n < PlayCameraRig.MAX_FOCI and (m.pos - p.pos).length() < 16.0:
+		if m.used and (m.alive or sim.sim_tick - m.died < 75) and rig.foci_n < PlayCameraRig.MAX_FOCI and (m.pos - p.pos).length() < 18.0:
 			rig.foci[rig.foci_n] = prev_pos[i].lerp(m.pos, alpha)
 			rig.foci_n += 1
 	rig.update(delta if not paused else 0.0, ppos, aim, sim.arena, frozen)
@@ -344,7 +371,7 @@ func _finish() -> void:
 	if out_dir != "":
 		DirAccess.make_dir_recursive_absolute(out_dir)
 		var f := FileAccess.open(out_dir.path_join("events.json"), FileAccess.WRITE)
-		f.store_string(JSON.stringify({"frames": frames_done, "ticks": sim.tick, "outcome": sim.outcome, "hash": sim.state_hash(), "events": event_log, "bus_counts": bus.counts}, " "))
+		f.store_string(JSON.stringify({"frames": frames_done, "ticks": sim.tick, "outcome": sim.outcome, "hash": sim.state_hash(), "events": event_log, "bus_counts": bus.counts, "input_to_picture": probe_samples}, " "))
 		recording.final_hash = sim.state_hash()
 		recording.save(out_dir.path_join("run.replay"))
 	print("PLAY finished frames=%d ticks=%d outcome=%d hash=%s" % [frames_done, sim.tick, sim.outcome, sim.state_hash()])

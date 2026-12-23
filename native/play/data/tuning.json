@@ -95,7 +95,7 @@
     "trauma_decay_per_s": 1.5, "shake_power": 2.0,
     "shake_offset": 0.45, "shake_pitch_deg": 0.7, "shake_roll_deg": 1.1, "shake_freq_hz": 19.0,
     "recoil_kick": 0.16, "recoil_return_halflife_s": 0.06,
-    "cutout_radius_px_frac": 0.11
+    "cutout_radius_px_frac": 0.13
   },
   "input": {
     "move_deadzone": 0.18, "move_outer": 0.95, "move_curve": 1.35,

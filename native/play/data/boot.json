@@ -1,0 +1,4 @@
+{
+  "_about": "What the build opens on. While the game is a toy this is the grey test arena; the start screen replaces it.",
+  "scene": "res://play/dev/toy.tscn"
+}
