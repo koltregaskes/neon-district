@@ -35,3 +35,15 @@
 - Whether the 26 rad/s turn looks right in a clip at full rate.
 - Lamp energies were judged on one dark stage of my own, not on the street corner's lighting.
 - Motion data licence terms (see `RIGHTS.md`) await confirmation.
+
+## Review notes received before the pause, not yet acted on (do these first on resume)
+- Fast turns are a design matter, not solver tuning: let aim (upper body, head, weapon) snap as fast as the play
+  data asks, let the feet follow at a rate legs can manage, and when the two differ by more than about a quarter
+  turn play a designed pivot (a quick hop or cross-step, both feet briefly unloaded and re-planted). Measure the
+  worst knee and foot jump per frame before and after; show the clip at half speed.
+- Rights file: record the exact wording relied on, the address of the page it was read on, the date, which derived
+  files come from which capture clips, the acknowledgement the library asks for, and a first line saying the terms
+  await confirmation. Keep a plan (with a time estimate) to replace the curves with hand-keyed ones.
+- Do not merge a sister branch again; run the shared checker from a second worktree of the play branch.
+- Colour: keep the current hue as a candidate only; spend nothing more on paint.
+- Then: contact shadows, straight-leg frames, the cutter's own handling, the 26 rad/s turn clip, route comparison clips.
