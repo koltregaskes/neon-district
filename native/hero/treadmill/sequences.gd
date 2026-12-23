@@ -57,7 +57,7 @@ static func run(cmds: Array, start := Vector3.ZERO, facing0 := 0.0) -> Array:
 	return out
 
 static func names() -> Array:
-	return ["gate2", "dirs_creep", "dirs_walk", "dirs_jog", "dirs_sprint", "starts_stops", "pivots", "turn_in_place", "actions"]
+	return ["gate2", "dirs_creep", "dirs_walk", "dirs_jog", "dirs_sprint", "starts_stops", "pivots", "turn_in_place", "actions", "review"]
 
 static func dirs(speed: float) -> Array:
 	# every movement direction relative to a fixed aim (yaw 0), 45 degrees apart, with a stop between each

@@ -22,6 +22,7 @@ class Foot:
 	var a := 0.5                # stance progress 0..1
 	var lift_p := Vector3.ZERO
 	var lift_yaw := 0.0
+	var span := 0.0             # signed turn the swinging foot makes from lift to landing; it keeps its sense when the target moves
 	var lift_pitch := 0.0
 	var idle := false           # this swing is a corrective step, timed in seconds
 	var T := 0.3
@@ -78,6 +79,8 @@ var prev_vel := Vector3.ZERO
 var acc := Vector3.ZERO
 var hips_yaw := 0.0
 var dash_on := false
+var turn_w := 0.0
+var hy_prev := 0.0
 var lean_s := Vector3.ZERO
 var hips_yaw_v := 0.0
 var torso_yaw := 0.0
@@ -281,6 +284,7 @@ func _lift(f: Foot, idle: bool, T: float) -> void:
 	f.s = 0.0
 	f.lift_p = f.ankle
 	f.lift_yaw = f.cyaw
+	f.span = _wrap(f.yaw - f.cyaw)
 	f.lift_pitch = f.pitch
 	f.idle = idle
 	f.T = T
@@ -300,6 +304,8 @@ func _cold(pos: Vector3, vh: Vector3, speed: float, hyaw: float) -> void:
 	_gait(speed, vdir, hyaw)
 	moving = speed > float(g["v_min"])
 	idle_time = 10.0
+	turn_w = 0.0
+	hy_prev = hyaw
 	var w := _width(vdir, hyaw)
 	for i in 2:
 		var f := feet[i]
@@ -337,6 +343,7 @@ func _cold(pos: Vector3, vh: Vector3, speed: float, hyaw: float) -> void:
 			f.lift_pitch = _stance_pitch(1.0, fz)
 			f.lift_p = _foot_ankle(i, lp, yaw, f.lift_pitch)
 			f.lift_yaw = yaw
+			f.span = 0.0
 
 ## Where a foot is in its own cycle: stance takes [0, duty), swing takes [duty, 1).
 func _cyc(f: Foot) -> float:
@@ -352,6 +359,12 @@ func _step_feet(pos: Vector3, vh: Vector3, speed: float, hyaw_t: float, dt: floa
 	var Tst := _duty * _stride_T
 	var Tsw := _stride_T - Tst
 	var flare := deg_to_rad(float(g["toe_flare"])) * (1.0 - _mw)
+	# a fast turn on the spot is taken in quicker steps, so neither foot is left far behind the hips
+	var tr_raw := clampf(_wrap(hyaw_t - hy_prev) / maxf(dt, 1e-4), -30.0, 30.0)
+	turn_w = lerpf(turn_w, tr_raw, 1.0 - exp(-20.0 * dt))
+	hy_prev = hyaw_t
+	var quick := clampf(absf(turn_w) / 7.0, 0.0, 1.0) * (0.0 if moving else 1.0)
+	var step_T := lerpf(float(g["idle_step_T"]), 0.17, quick)
 	if moving and not was:
 		# start: the trailing foot goes first, the other is set half a cycle behind it
 		var first := 0 if (feet[0].p0 - pos).dot(vdir) < (feet[1].p0 - pos).dot(vdir) else 1
@@ -419,6 +432,7 @@ func _step_feet(pos: Vector3, vh: Vector3, speed: float, hyaw_t: float, dt: floa
 				var dl := _h(tgt - f.p0)
 				f.lift_p -= dl * (f.s / (1.0 - f.s))
 				f.p0 = tgt
+				f.span += _wrap(yaw_t - f.yaw)
 				f.yaw = yaw_t
 	phase = _cyc(feet[0])
 	if not moving and feet[0].planted and feet[1].planted:
@@ -432,11 +446,13 @@ func _step_feet(pos: Vector3, vh: Vector3, speed: float, hyaw_t: float, dt: floa
 			var home := _home(i, pos, hyaw_t, w)
 			var er := _h(f.p0 - home).length() / thr
 			er = maxf(er, absf(_wrap(f.yaw - hyaw_t - sx * flare)) / deg_to_rad(float(g["idle_yaw_err"])))
-			if er > 1.0 and er > worst_e and feet[1 - i].since > 0.12:
+			if er > 1.0 and er > worst_e:
 				worst = i
 				worst_e = er
-		if worst >= 0:
-			_lift(feet[worst], true, float(g["idle_step_T"]))
+		# the foot that is further out goes next; it waits for the other to settle rather than letting the
+		# nearer foot step twice in a row
+		if worst >= 0 and feet[1 - worst].since > lerpf(0.12, 0.04, quick):
+			_lift(feet[worst], true, step_T)
 
 func _pose_foot(i: int, f: Foot, vdir: Vector3, base: float) -> void:
 	if f.planted:
@@ -455,7 +471,7 @@ func _pose_foot(i: int, f: Foot, vdir: Vector3, base: float) -> void:
 			f.s = s
 			var H: float = 0.03 + 0.1 * minf(dist, 0.5)
 			f.ankle = f.lift_p.lerp(end, s) + Vector3.UP * (H * sin(PI * pow(u, 0.9)))
-			f.cyaw = f.lift_yaw + _wrap(f.yaw - f.lift_yaw) * s
+			f.cyaw = f.lift_yaw + f.span * s
 			f.pitch = lerpf(f.lift_pitch, end_pitch, _sm(u * 1.25))
 		else:
 			# the arc of the swing comes from captured motion: forward walk and run, backward and sideways
@@ -472,7 +488,7 @@ func _pose_foot(i: int, f: Foot, vdir: Vector3, base: float) -> void:
 			f.s = clampf(s, 0.0, 1.0)
 			var amp_h := lerpf(clampf(dist / float(g["full_step_len"]), 0.25, 1.0), 1.0, _rw)
 			f.ankle = f.lift_p.lerp(end, s) + Vector3.UP * ((L1 + L2) * hh * amp_h * float(g["swing_h"]) + 0.012 * sin(PI * u))
-			f.cyaw = f.lift_yaw + _wrap(f.yaw - f.lift_yaw) * side_s
+			f.cyaw = f.lift_yaw + f.span * side_s
 			var p_t := deg_to_rad(pp) * _amp
 			var p0 := _stance_pitch(1.0, fz)
 			f.pitch = p_t + (f.lift_pitch - p0) * (1.0 - _sm(u * 3.0))
@@ -905,7 +921,11 @@ func solve(st: Dictionary, events: Array, dt: float) -> void:
 		var f := feet[i]
 		var sx := 1.0 if i == 0 else -1.0
 		var hip := pel + Bp * hip_off[i]
-		var kyaw := (hips_yaw + yaw_osc) + _wrap(f.cyaw - hips_yaw - yaw_osc) * 0.5
+		# the knee points between the hips and the foot. Summing the two directions, with the hips weighted a
+		# little more, matches halving the angle in the normal range but cannot flip sides when a fast turn
+		# leaves a foot facing the other way
+		var kd := _wrap(f.cyaw - hips_yaw - yaw_osc)
+		var kyaw := (hips_yaw + yaw_osc) + atan2(sin(kd), 1.25 + cos(kd))
 		var pole := _yawb(kyaw) * Vector3(sx * 0.1, 0.0, 1.0)
 		var kn := _ik(hip, f.ankle, L1, L2, pole)
 		var ax := (kn - hip).cross(f.ankle - kn)
