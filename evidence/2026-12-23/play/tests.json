@@ -6,23 +6,23 @@
     "bot_three_seeds.seed_1": {
       "kills": 3,
       "parts_broken": 13,
-      "ticks": 1560,
+      "ticks": 1345,
       "times_hurt": 0,
-      "x_real_time": 101.5
+      "x_real_time": 146.9
     },
     "bot_three_seeds.seed_2": {
       "kills": 3,
-      "parts_broken": 14,
-      "ticks": 1738,
+      "parts_broken": 16,
+      "ticks": 1836,
       "times_hurt": 0,
-      "x_real_time": 98.4
+      "x_real_time": 158.9
     },
     "bot_three_seeds.seed_3": {
       "kills": 3,
-      "parts_broken": 10,
-      "ticks": 1185,
-      "times_hurt": 1,
-      "x_real_time": 103.4
+      "parts_broken": 14,
+      "ticks": 1559,
+      "times_hurt": 3,
+      "x_real_time": 149.4
     },
     "camera_keeps_player_in_view.positions_tested": 104,
     "camera_keeps_player_in_view.positions_where_a_box_blocked_the_view": 67,
@@ -34,7 +34,9 @@
     "dodge_iframes.dodge_safe_ticks": 12,
     "dodge_iframes.dodge_total_ticks": 16,
     "dodge_iframes.first_safe_tick_after_press": 2,
-    "dodged_attack_is_spent.grazes_seen": 3,
+    "dodged_attack_is_spent.grazes_seen": 6,
+    "freezes_do_not_chain.longest_frozen_run_ticks": 5,
+    "freezes_do_not_chain.most_frozen_ticks_in_one_second": 11,
     "input_latency.sim_ticks_between_input_and_response": 0,
     "input_latency.worst_case_input_to_state_ticks": 1,
     "no_allocation_growth.object_count_growth": 0.0,
@@ -47,16 +49,16 @@
       1.3199999332428,
       0.0
     ],
-    "replay_same_process.seed_1_hash": "51991ead9179a19ccc4b91cf6ef5fa51c0c4bdb864c82406becb3cbabc007913",
-    "replay_same_process.seed_2_hash": "f81a5bda3bcc5c328339afb42688fc53375690ba598dd945a5d1c07423a59ed8",
-    "replay_same_process.seed_3_hash": "df5a937587fe8c9e8a39232d18e0f5bdc12314fcedf10c987e6db528507968f3",
+    "replay_same_process.seed_1_hash": "6d0f72778114d072187f6d66632e32edd67aedf7cb41be0214c32016cb77cd71",
+    "replay_same_process.seed_2_hash": "336cffbc87e675d2ee143a0c46b85f355da78dd6358d897c3017ebd028a45a33",
+    "replay_same_process.seed_3_hash": "331b155ea21c3339b7e69b4c718e705c8a2750573096c6fe17f2b1060cd1baec",
     "shipped_data_has_no_dev.stand_ins_still_in_the_roster": [
       "fitter.scene",
       "lasher.scene"
     ],
     "shots_land_on_parts.armoured_part": "body",
     "shots_land_on_parts.parts_tested": 4,
-    "state_machines_fuzz.fuzz_ticks": 53956,
+    "state_machines_fuzz.fuzz_ticks": 51336,
     "telegraphs.hurts_seen": 15,
     "telegraphs.shortest_warning_ticks": 32,
     "telegraphs.strikes_seen": 38,
@@ -86,72 +88,77 @@
       "test": "geometry"
     },
     {
-      "ms": 2224,
+      "ms": 1891,
       "pass": true,
       "test": "replay_same_process"
     },
     {
-      "ms": 484,
+      "ms": 308,
       "pass": true,
       "test": "reset_is_clean"
     },
     {
-      "ms": 6184,
+      "ms": 3847,
       "pass": true,
       "test": "state_machines_fuzz"
     },
     {
-      "ms": 1498,
+      "ms": 1014,
       "pass": true,
       "test": "bot_three_seeds"
     },
     {
-      "ms": 8,
+      "ms": 5,
       "pass": true,
       "test": "input_latency"
     },
     {
-      "ms": 13,
+      "ms": 8,
       "pass": true,
       "test": "input_buffer"
     },
     {
-      "ms": 10,
+      "ms": 6,
       "pass": true,
       "test": "dodge_iframes"
     },
     {
-      "ms": 5918,
+      "ms": 10082,
       "pass": true,
       "test": "dodged_attack_is_spent"
     },
     {
-      "ms": 1189,
+      "ms": 1230,
+      "pass": true,
+      "test": "freezes_do_not_chain"
+    },
+    {
+      "ms": 793,
       "pass": true,
       "test": "telegraphs"
     },
     {
-      "ms": 101,
+      "ms": 65,
       "pass": true,
       "test": "parts_change_the_machine"
     },
     {
-      "ms": 17,
+      "ms": 11,
       "pass": true,
       "test": "shots_land_on_parts"
     },
     {
-      "ms": 127,
+      "ms": 80,
       "pass": true,
       "test": "weapons_heat"
     },
     {
-      "ms": 21,
+      "ms": 13,
       "pass": true,
       "test": "sim_lint"
     },
     {
-      "ms": 2129,
+      "ms": 1983,
       "pass": true,
       "test": "no_allocation_growth"
     },
@@ -161,7 +168,7 @@
       "test": "aim_assist"
     },
     {
-      "ms": 59,
+      "ms": 61,
       "pass": true,
       "test": "camera_keeps_player_in_view"
     },
@@ -171,5 +178,5 @@
       "test": "shipped_data_has_no_dev"
     }
   ],
-  "tuning_hash": "d63303a1034eaa31"
+  "tuning_hash": "125649b3a32bad4b"
 }

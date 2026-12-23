@@ -86,6 +86,8 @@ var seed_value: int = 1
 var tick: int = 0            # steps taken (also the index into an input stream)
 var sim_tick: int = 0        # steps that advanced the world (hitstop steps do not)
 var hitstop: int = 0
+var hs_gap: int = 0          # ticks left before another freeze may start, so freezes cannot chain under rapid fire
+var c_hs_gap: int = 8
 var outcome: int = PD.OUT_RUNNING
 var outcome_tick: int = -1
 var player: Actor
@@ -305,11 +307,11 @@ func _cache_tuning() -> void:
 	c_sep_mult = d.tf("combat.separation_radius_mult"); c_sep_str = d.tf("combat.separation_strength")
 	c_spawn = d.ti("combat.spawn_ticks"); c_corpse = d.ti("combat.corpse_ticks")
 	c_hs_break = d.ti("feel.hitstop.part_break"); c_hs_kill = d.ti("feel.hitstop.kill"); c_hs_hurt = d.ti("feel.hitstop.player_hurt")
-	c_hs_explode = d.ti("feel.hitstop.explosion"); c_hs_max = d.ti("feel.hitstop.max")
+	c_hs_explode = d.ti("feel.hitstop.explosion"); c_hs_max = d.ti("feel.hitstop.max"); c_hs_gap = d.ti("feel.hitstop.gap")
 
 func reset() -> void:
 	rng.seed_with(seed_value)
-	tick = 0; sim_tick = 0; hitstop = 0; outcome = PD.OUT_RUNNING; outcome_tick = -1
+	tick = 0; sim_tick = 0; hitstop = 0; hs_gap = 0; outcome = PD.OUT_RUNNING; outcome_tick = -1
 	n_alive = 0; tokens_used = 0; token_cd = 0
 	for a in machines:
 		a.used = false; a.alive = false
@@ -348,7 +350,11 @@ func _ev(type: int, actor: int, part: int, pos: Vector3, dir: Vector3, f: float,
 	ev_type[n] = type; ev_actor[n] = actor; ev_part[n] = part; ev_pos[n] = pos; ev_dir[n] = dir; ev_f[n] = f; ev_i[n] = i
 	ev_n = n + 1
 
-func _add_hitstop(n: int) -> void:
+func _add_hitstop(n: int, strong: bool = false) -> void:
+	# a freeze may be lengthened while it is being set up in this tick, but once one has played out the next
+	# must wait: otherwise a stream of hits holds the picture still for many frames in a row
+	if hs_gap > 0 and hitstop == 0 and not strong:
+		return       # kills, blasts and being hurt always land their freeze
 	hitstop = mini(maxi(hitstop, n), c_hs_max)
 
 func _set_state(a: Actor, s: int, length: int) -> void:
@@ -419,7 +425,11 @@ func step(inp: InputFrame) -> void:
 	if pressed & PD.B_NEXT: buf_switch = (p_weapon + 1) % data.weapons.size(); buf_switch_t = c_buffer
 	if hitstop > 0:
 		hitstop -= 1
+		if hitstop == 0:
+			hs_gap = c_hs_gap
 		return
+	if hs_gap > 0:
+		hs_gap -= 1
 	sim_tick += 1
 	_encounter()
 	_flow_step()
@@ -728,7 +738,7 @@ func hurt_player(dmg: float, from: Vector3, src: int) -> bool:
 	away = away / al if al > 0.001 else Vector3(0, 0, 1)
 	p.vel = away * c_hurt_knock
 	_ev(PD.EV_HURT, src, -1, p.pos + Vector3(0, 1.0, 0), away, dmg, 0)
-	_add_hitstop(c_hs_hurt)
+	_add_hitstop(c_hs_hurt, true)
 	if p_hp <= 0.0:
 		p_hp = 0.0
 		p.alive = false
@@ -1120,12 +1130,12 @@ func _kill(a: Actor, dir: Vector3, force: float) -> void:
 	a.action = -1
 	a.vel = Vector3.ZERO
 	_ev(PD.EV_DIE, a.id, -1, a.pos, dir, force, 0)
-	_add_hitstop(c_hs_kill)
+	_add_hitstop(c_hs_kill, true)
 
 func _explode(a: Actor) -> void:
 	var centre := a.pos
 	_ev(PD.EV_EXPLODE, a.id, -1, centre + Vector3(0, 1.0, 0), Vector3.UP, c_cell_r, 0)
-	_add_hitstop(c_hs_explode)
+	_add_hitstop(c_hs_explode, true)
 	_kill(a, Vector3.UP, 3.0)
 	var p := player
 	if (p.pos - centre).length() < c_cell_r + p.def.radius:
@@ -1486,7 +1496,7 @@ func _flow_dir(p: Vector3) -> Vector3:
 
 func state_bytes() -> PackedByteArray:
 	var b := StreamPeerBuffer.new()
-	b.put_32(tick); b.put_32(sim_tick); b.put_32(hitstop); b.put_32(outcome); b.put_u32(rng.s)
+	b.put_32(tick); b.put_32(sim_tick); b.put_32(hitstop); b.put_32(hs_gap); b.put_32(outcome); b.put_u32(rng.s)
 	var p := player
 	b.put_float(p.pos.x); b.put_float(p.pos.z); b.put_float(p.vel.x); b.put_float(p.vel.z); b.put_double(p.yaw)
 	b.put_32(p.state); b.put_32(p.state_t); b.put_float(p_hp); b.put_32(p_invuln); b.put_32(p_dodge_cd)

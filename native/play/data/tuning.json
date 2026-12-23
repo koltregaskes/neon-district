@@ -83,7 +83,7 @@
     }
   ],
   "feel": {
-    "hitstop": {"part_break": 3, "kill": 5, "player_hurt": 5, "explosion": 5, "max": 5},
+    "hitstop": {"part_break": 3, "kill": 5, "player_hurt": 5, "explosion": 5, "max": 5, "gap": 8},
     "impact_frame_ticks": 2,
     "trauma": {"part_break": 0.32, "kill": 0.55, "player_hurt": 0.6, "explosion": 0.8, "strike_near": 0.25, "dodge": 0.05, "glance": 0.01},
     "telegraph": {"min_warning": 24, "flash_ticks": 5}

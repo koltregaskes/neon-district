@@ -60,7 +60,7 @@ func setup(s: PlaySim) -> void:
 	rng.seed_with(77)
 	flash_ticks = s.data.ti("feel.telegraph.flash_ticks")
 	tele_shader = load("res://play/view/telegraph.gdshader")
-	tracer_mm = _mm(PlaySim.MAX_PROJ, Vector3(1, 1, 1), 2.5)
+	tracer_mm = _mm(PlaySim.MAX_PROJ, Vector3(1, 1, 1), 1.6)
 	spark_mm = _mm(N_SPARK, Vector3(0.035, 0.035, 1.0), 5.0)
 	casing_mm = _mm(N_CASING, Vector3(0.05, 0.05, 0.13), 0.0, Color(0.85, 0.62, 0.2))
 	sp_pos.resize(N_SPARK); sp_vel.resize(N_SPARK); sp_life.resize(N_SPARK); sp_max.resize(N_SPARK); sp_col.resize(N_SPARK)

@@ -428,7 +428,7 @@ func test_telegraphs() -> void:
 func test_dodged_attack_is_spent() -> void:
 	# an attack the player dodged through cannot come back and hit them when the safe window ends
 	var grazes := 0
-	for seed_v in range(1, 25):
+	for seed_v in range(1, 61):
 		var sim := new_sim(TOY, seed_v)
 		var bot := PlayBot.new(); bot.setup(seed_v, 0.5)
 		var inp := PlaySim.InputFrame.new()
@@ -448,6 +448,35 @@ func test_dodged_attack_is_spent() -> void:
 					grazed.erase(a)
 	note("grazes_seen", grazes)
 	check(grazes >= 3, "too few dodges through attacks (%d) for the test to mean anything" % grazes)
+
+func test_freezes_do_not_chain() -> void:
+	# under sustained fire the picture may never be held for long: no run of frozen ticks beyond the cap, and
+	# never more than half of any one-second window frozen
+	var worst_run := 0; var worst_window := 0
+	for seed_v in range(1, 9):
+		var sim := new_sim(TOY, seed_v)
+		var bot := PlayBot.new(); bot.setup(seed_v, 0.8)
+		var inp := PlaySim.InputFrame.new()
+		var frozen := PackedByteArray()
+		var run := 0
+		while sim.outcome == PD.OUT_RUNNING and sim.tick < 4200:
+			bot.decide(sim, inp)
+			var before := sim.sim_tick
+			sim.step(inp)
+			var f := 1 if sim.sim_tick == before else 0
+			frozen.append(f)
+			run = run + 1 if f == 1 else 0
+			worst_run = maxi(worst_run, run)
+		var acc := 0
+		for i in frozen.size():
+			acc += frozen[i]
+			if i >= 60:
+				acc -= frozen[i - 60]
+			worst_window = maxi(worst_window, acc)
+	note("longest_frozen_run_ticks", worst_run)
+	note("most_frozen_ticks_in_one_second", worst_window)
+	check(worst_run <= data.ti("feel.hitstop.max"), "a freeze ran for %d ticks, the cap is %d" % [worst_run, data.ti("feel.hitstop.max")])
+	check(worst_window <= 30, "%d of 60 ticks frozen in one second" % worst_window)
 
 func _lone_machine(sim: PlaySim, at: Vector3) -> PlaySim.Actor:
 	var id := sim.spawn_machine(&"lasher", at)
@@ -827,7 +856,7 @@ func _init() -> void:
 		print("TESTS FAIL: data did not load"); quit(2); return
 	var only := OS.get_environment("PLAY_ONLY")
 	var tests := ["data_rules", "dmath", "rng", "geometry", "replay_same_process", "reset_is_clean", "state_machines_fuzz", "bot_three_seeds",
-		"input_latency", "input_buffer", "dodge_iframes", "dodged_attack_is_spent", "telegraphs", "parts_change_the_machine", "shots_land_on_parts", "weapons_heat",
+		"input_latency", "input_buffer", "dodge_iframes", "dodged_attack_is_spent", "freezes_do_not_chain", "telegraphs", "parts_change_the_machine", "shots_land_on_parts", "weapons_heat",
 		"sim_lint", "no_allocation_growth", "aim_assist", "camera_keeps_player_in_view", "shipped_data_has_no_dev"]
 	var passed := 0
 	for t: String in tests:
