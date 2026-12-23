@@ -865,6 +865,11 @@ def build_backpack(parent):
     for sx in (1, -1):
         hard.append(hs.box((0.012, 0.032, 0.166), (sx * 0.088, 0.254, 1.335), material=GREY))
     soft.append(hs.bolts([(sx * 0.088, 0.27, z) for sx in (1, -1) for z in (1.268, 1.402)], r=0.006, h=0.004, normal=(0, 1, 0)))
+    # rear read for the high camera: a yellow band and two amber marker lights, so the back never looks like the front
+    hard.append(hs.box((0.2, 0.006, 0.024), (0, 0.2445, 1.44), material="paint_yellow"))
+    for sx in (1, -1):
+        hard.append(hs.box((0.05, 0.012, 0.018), (sx * 0.07, 0.243, 1.478), material=DARK))
+        hard.append(hs.box((0.042, 0.006, 0.012), (sx * 0.07, 0.2495, 1.478), material=AMBER))
     # power cell slung underneath
     L = 0.25
     cell = hs.lathe([(0, 0), (0.03, 0), (0.044, 0.012), (0.044, 0.04), (0.048, 0.042), (0.048, 0.054), (0.044, 0.056), (0.044, L - 0.056),

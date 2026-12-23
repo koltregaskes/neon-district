@@ -8,6 +8,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"; NATIVE="$(cd "$HERE/../.." && pwd)"
 python3 "$HERE/../art/fitter.py"
 if [ -d "$HERE/../cache/mocap" ] || python3 "$HERE/fetch_motion.py"; then python3 "$HERE/build_gait.py" >/dev/null; fi
 gd 600 --headless --import >/dev/null
+python3 "$HERE/../tests/model_check.py" >/dev/null
 ( cd "$NATIVE" && godot --headless --path . -s res://hero/tests/measure.gd )
 "$HERE/shots.sh" stills 1280x720 2 "gate2@96@game,gate2@96@close,gate2@236@close,gate2@470@close"
 "$HERE/strip.sh" run_strip routes sidec 100 3 12 6 640x480 --plain
