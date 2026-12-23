@@ -1,6 +1,6 @@
 {
  "_doc": "Materials added by the hero lane, same format as art/materials.json. The fitter's body loads these itself until the shared list carries them.",
  "materials": {
-  "paint_fitter": {"tex": "green_metal_rust", "tile": 0.625, "tint": "#a9d20e", "tint_amount": 1.0, "metallic_set": 0.0, "rough_mul": 0.9, "avg_luma": 0.0628}
+  "paint_fitter": {"tex": "green_metal_rust", "tile": 0.625, "tint": "#6d8212", "tint_amount": 1.0, "metallic_set": 0.0, "rough_mul": 0.9, "avg_luma": 0.0628}
  }
 }

@@ -27,9 +27,11 @@ var cur_seq := ""
 var cur_frame := -1
 var cam_target := Vector3.ZERO
 var plain := false
+var dark := false       # the judging stage: very dark, hazy, colour carried by light and not by paint
 
 func _ready() -> void:
 	plain = Capture.args.has("plain")
+	dark = Capture.args.has("dark")
 	_environment()
 	_ground()
 	_lights()
@@ -49,6 +51,8 @@ func _environment() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.16, 0.22, 0.34)
 	env.ambient_light_energy = 0.7 if not plain else 1.6
+	if dark:
+		env.ambient_light_energy = 0.1
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.45
 	env.tonemap_white = 6.0
@@ -64,6 +68,9 @@ func _environment() -> void:
 		env.volumetric_fog_enabled = true
 		env.volumetric_fog_density = 0.008
 		env.volumetric_fog_albedo = Color(0.7, 0.8, 0.95)
+		if dark:
+			env.volumetric_fog_density = 0.028
+			env.tonemap_exposure = 1.2
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -111,11 +118,13 @@ func _lights() -> void:
 	for x in range(-2, 3):
 		for z in range(-2, 3):
 			var p := Vector3(x * 9.0 + 2.0, 6.7, z * 9.0 + 1.0)
-			_spot(p, Vector3(p.x, 0, p.z - 1.2), Color(1.0, 0.9, 0.78), 9.0, 18.0, 64.0, absi(x) + absi(z) < 2)
+			if dark and (x + z) % 2 != 0:
+				continue
+			_spot(p, Vector3(p.x, 0, p.z - 1.2), Color(1.0, 0.9, 0.78), 1.6 if dark else 9.0, 18.0, 64.0, absi(x) + absi(z) < 2)
 	for s in [[Vector3(-7, 3.2, 6), Color(0.1, 0.9, 1.0)], [Vector3(11, 3.5, -3), Color(1.0, 0.25, 0.5)], [Vector3(3, 3.0, 14), Color(1.0, 0.6, 0.15)]]:
 		var o := OmniLight3D.new()
 		o.light_color = s[1]
-		o.light_energy = 5.0
+		o.light_energy = 3.0 if dark else 5.0
 		o.omni_range = 16.0
 		o.position = s[0]
 		add_child(o)
