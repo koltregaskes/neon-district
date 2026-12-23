@@ -29,6 +29,9 @@ uniform float puddles : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 emission_color : source_color = vec3(0.0);
 uniform float emission_energy = 0.0;
 uniform bool use_vcol = true;
+uniform sampler2D planar_tex : hint_default_black, filter_linear, repeat_disable;
+uniform float planar_amount = 0.0;
+uniform float planar_y = 0.0;
 
 varying vec3 tp;
 varying vec3 tn;
@@ -123,6 +126,7 @@ void fragment() {
 	// a water film fills the micro relief, so wet flats lose most of their fine normal detail
 	vec3 gn = normalize(wnrm);
 	nw = normalize(mix(nw, gn, wetmask * up * 0.7));
+	vec3 planar = vec3(0.0);
 	if (puddles > 0.0 && up > 0.85) {
 		float pn = texture(noise_tex, wpos.xz * 0.045).r * 0.5 + texture(noise_tex, wpos.xz * 0.13 + 0.3).g * 0.32 + texture(noise_tex, wpos.xz * 0.41 + 0.7).b * 0.18;
 		float pm = smoothstep(1.0 - puddles * 0.74, 1.0 - puddles * 0.74 + 0.2, pn + (0.5 - luma) * 0.1) * wet * smoothstep(0.85, 0.97, up);
@@ -133,6 +137,17 @@ void fragment() {
 		rough = mix(rough, 0.03, pm);
 		metal = mix(metal, 0.0, pm);
 		ao = mix(ao, 1.0, pm);
+		if (planar_amount > 0.0 && abs(wpos.y - planar_y) < 0.25) {
+			// mirror-camera reflection: sharp in standing water, faint and broken on the wet film around it
+			float film = wetmask * (1.0 - pm) * 0.1;
+			vec2 ruv = vec2(1.0 - SCREEN_UV.x, SCREEN_UV.y) + rp * 0.6 * pm + (vec2(pn, luma) - 0.5) * 0.004;
+			vec3 vdir = normalize(CAMERA_POSITION_WORLD - wpos);
+			float fres = 0.3 + 0.7 * pow(1.0 - clamp(vdir.y, 0.0, 1.0), 4.0); // lifted well above physical so mirrors read from a high camera
+			vec3 rc = texture(planar_tex, ruv).rgb;
+			float sp = 0.0035;
+			vec3 rb = (rc + texture(planar_tex, ruv + vec2(sp, 0.0)).rgb + texture(planar_tex, ruv - vec2(sp, 0.0)).rgb + texture(planar_tex, ruv + vec2(0.0, sp * 1.7)).rgb + texture(planar_tex, ruv - vec2(0.0, sp * 1.7)).rgb) * 0.2;
+			planar = (rc * pm + rb * film) * fres * planar_amount;
+		}
 	}
 
 	if (any(isnan(nw))) { nw = vec3(0.0, 1.0, 0.0); }
@@ -143,5 +158,5 @@ void fragment() {
 	AO = ao;
 	AO_LIGHT_AFFECT = 0.35;
 	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
-	EMISSION = emission_color * emission_energy;
+	EMISSION = emission_color * emission_energy + planar;
 }

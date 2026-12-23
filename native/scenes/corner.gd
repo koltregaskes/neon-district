@@ -20,6 +20,7 @@ func kit(n: String, pos := Vector3.ZERO, yaw := 0.0, parent: Node = null) -> Nod
 	o.rotation.y = deg_to_rad(yaw)
 	Mat.apply_tree(o)
 	modules_used[n] = true
+	o.set_meta("module", n)
 	return o
 
 func prop(n: String, pos := Vector3.ZERO, yaw := 0.0, scl := 1.0) -> Node3D:
@@ -32,6 +33,7 @@ func prop(n: String, pos := Vector3.ZERO, yaw := 0.0, scl := 1.0) -> Node3D:
 	o.rotation.y = deg_to_rad(yaw)
 	o.scale = Vector3.ONE * scl
 	modules_used[n] = true
+	o.set_meta("module", n)
 	return o
 
 func omni(pos: Vector3, col: Color, energy: float, rng_m: float, shadow := false, fog := 1.0) -> OmniLight3D:
@@ -91,7 +93,29 @@ func _ready() -> void:
 	if Capture.args.has("nodof"): attrs.dof_blur_far_enabled = false; attrs.dof_blur_near_enabled = false
 	if Capture.args.has("noshadow"):
 		for l in find_children("*", "Light3D", true, false): l.shadow_enabled = false
+	# Prototype, opt-in: it changes the main view's fog brightness on the software device and needs checking on a GPU.
+	if Capture.args.has("planar"):
+		var pr := PlanarReflection.new()
+		add_child(pr)
+		pr.set_environment(env)
+		pr.amount = float(Capture.args.get("planar", "1.0"))
+		for mn in ["deck", "asphalt", "asphalt_worn"]:
+			if Mat.cache.has(mn): pr.materials.append(Mat.cache[mn])
+		for c in get_children():
+			if c is Node3D and c.has_meta("module"):
+				var mn: String = c.get_meta("module")
+				if c.global_position.y < -0.5: PlanarReflection.set_layers(c, PlanarReflection.BELOW_LAYER)
+				elif mn in ["deck_4x4", "road_4x4", "deck_plate_4", "deck_drain_4", "deck_edge_4"]: PlanarReflection.set_layers(c, PlanarReflection.GROUND_LAYER)
 	print("CORNER modules=", modules_used.size(), " unknown_materials=", Mat.unknown)
+	if Capture.args.has("lint"):
+		var r := SceneLint.check(self)
+		for b in r["bad"].slice(0, 40): print("LINT FAIL ", b)
+		var ok: bool = r["bad"].is_empty() and Mat.unknown.is_empty()
+		print("LINT ", "ok" if ok else "FAILED", " meshes=", r["meshes"], " surfaces=", r["surfaces"], " vfx_emitters=", r["vfx"], " problems=", r["bad"].size(), " unknown_materials=", Mat.unknown.size())
+		for sn in SHOTS:
+			apply_shot(sn)
+			print("LINT shot=", sn, " distinct_modules_in_frame=", _modules_in_frame())
+		get_tree().quit(0 if ok else 4)
 
 func _environment() -> void:
 	env = Environment.new()
@@ -465,7 +489,6 @@ func _grunge() -> void:
 		d.rotation.y = deg_to_rad(yaw)
 		d.albedo_mix = mix
 		d.upper_fade = 0.05; d.lower_fade = 0.05
-		d.cull_mask = 1
 		add_child(d)
 	# tyre tracks along the plant lane and up the branch street
 	for i in 16:
@@ -696,6 +719,13 @@ const SHOTS := {
 	"edge": {"target": Vector3(3.0, -1.2, 6.5), "yaw": -34.0, "pitch": 33.0, "dist": 30.0, "fov": 30.0},
 	"street": {"target": Vector3(2.0, 3.0, -16.0), "yaw": 8.0, "pitch": 18.0, "dist": 30.0, "fov": 32.0, "fog": 0.7},
 }
+
+func _modules_in_frame() -> int:
+	var seen := {}
+	for c in get_children():
+		if c is Node3D and c.has_meta("module") and cam.is_position_in_frustum(c.global_position + Vector3(0, 0.5, 0)):
+			seen[c.get_meta("module")] = true
+	return seen.size()
 
 func get_shots() -> Dictionary:
 	return SHOTS
