@@ -34,9 +34,9 @@ func _ready() -> void:
 		get_node("/root/Mat").apply_tree(self)
 	lamp = SpotLight3D.new()
 	lamp.light_color = Color(1.0, 0.93, 0.8)
-	lamp.light_energy = 5.0
+	lamp.light_energy = 14.0
 	lamp.spot_range = 14.0
-	lamp.spot_angle = 24.0
+	lamp.spot_angle = 21.0
 	lamp.spot_angle_attenuation = 0.7
 	lamp.spot_attenuation = 1.1
 	lamp.shadow_enabled = true
@@ -49,7 +49,7 @@ func present(state: Dictionary, events: Array, delta: float) -> void:
 	for n in parts:
 		(parts[n] as Node3D).global_transform = solver.xf[n]
 	var head: Transform3D = solver.xf["head"]
-	lamp.global_transform = Transform3D(head.basis * Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, deg_to_rad(-6.0)), solver.info["lamp"])
+	lamp.global_transform = Transform3D(head.basis * Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, deg_to_rad(-21.0)), solver.info["lamp"])
 	for i in 2:
 		var f = solver.feet[i]
 		if f.planted and not _planted[i]:

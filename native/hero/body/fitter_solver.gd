@@ -92,6 +92,7 @@ var recb_v := 0.0
 var drop := 0.0
 var pull := Vector3.ZERO
 var aim_wy := 0.0
+var look_prev := 0.0
 var aim_wp := 0.0
 
 # ---- outputs
@@ -564,6 +565,11 @@ func solve(st: Dictionary, events: Array, dt: float) -> void:
 	if ah.length() > 0.3:
 		aim_yaw = atan2(ah.x, ah.z)
 	var look_yaw := facing + _wrap(aim_yaw - facing) * aw
+	if not cold:
+		# the body turns to a new aim at a finite rate, like the weapon, so a target that jumps cannot snap the spine
+		var ls := deg_to_rad(float(bp["aim_slew"])) * dt
+		look_yaw = look_prev + clampf(_wrap(look_yaw - look_prev), -ls, ls)
+	look_prev = look_yaw
 	_mw = _sm((speed - 0.12) / 0.7)
 	var hyaw_t := facing
 	if speed > 0.05:

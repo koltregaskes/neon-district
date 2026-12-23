@@ -10,7 +10,7 @@ const Seq := preload("res://hero/treadmill/sequences.gd")
 const BODY := preload("res://hero/body/fitter.tscn")
 const CAMS := {
 	"game": {"yaw": 30.0, "pitch": 36.0, "dist": 22.0, "fov": 24.0, "h": 1.0},
-	"close": {"yaw": 28.0, "pitch": 16.0, "dist": 7.5, "fov": 26.0, "h": 1.05},
+	"close": {"yaw": 28.0, "pitch": 14.0, "dist": 5.2, "fov": 30.0, "h": 1.0},
 	"side": {"yaw": 90.0, "pitch": 4.0, "dist": 9.0, "fov": 24.0, "h": 0.95},
 	"front": {"yaw": 0.0, "pitch": 8.0, "dist": 8.0, "fov": 24.0, "h": 1.0},
 	"insp": {"yaw": 35.0, "pitch": 12.0, "dist": 4.2, "fov": 30.0, "h": 1.0},
