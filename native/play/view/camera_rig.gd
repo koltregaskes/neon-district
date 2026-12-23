@@ -84,8 +84,7 @@ func update(delta: float, player_pos: Vector3, aim_point: Vector3, arena: SimAre
 
 func _place(_delta: float) -> void:
 	var target := focus + lead + kick
-	cam.position = target + dir * dist
-	cam.look_at(target)
+	cam.look_at_from_position(target + dir * dist, target)
 	if shake_enabled and trauma > 0.0:
 		var s := pow(trauma, shake_power)
 		var t := time * shake_freq

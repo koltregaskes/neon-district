@@ -334,7 +334,7 @@ func _process(delta: float) -> void:
 	if arena_view != null and arena_view.has_method("set_cutout"):
 		var vp := get_viewport().get_visible_rect().size
 		arena_view.call("set_cutout", rig.holes, rig.foci_n, rig.cut_radius, vp.x / vp.y, rig.cut)
-	fx.update(vis_delta, alpha)
+	fx.update(vis_delta, alpha, delta if not paused else 0.0)
 	hud.tick_visuals(delta)
 	frames_done += 1
 	if frames_limit >= 0 and frames_done >= frames_limit:

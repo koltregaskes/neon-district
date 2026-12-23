@@ -49,14 +49,14 @@ func _init() -> void:
 			"hp_left": sim.p_hp, "kills": sim.st_kills, "parts_broken": sim.st_breaks, "shots": sim.st_shots, "hits": sim.st_hits, "glances": sim.st_glances,
 			"times_hurt": sim.st_hurt, "dodges": sim.st_dodges, "grazes": sim.st_grazes, "overheats": sim.st_overheats, "stuck_actors": sim.st_stuck,
 			"illegal_transitions": sim.illegal_transitions, "liveness_violations": sim.liveness_violations, "event_overflow": sim.ev_overflow,
-			"grid_overflow": sim.grid_overflow, "projectile_overflow": sim.proj_overflow, "hash": rep.final_hash}
+			"telegraphs": ev_count[PD.EV_TELEGRAPH], "strikes": ev_count[PD.EV_STRIKE], "grid_overflow": sim.grid_overflow, "projectile_overflow": sim.proj_overflow, "hash": rep.final_hash}
 		report.append(res)
 		var bad: bool = sim.outcome == PD.OUT_RUNNING or sim.st_stuck > 0 or sim.illegal_transitions > 0 or sim.liveness_violations > 0 or sim.ev_overflow > 0 or sim.tick >= sim.enc_time_limit
 		if bad:
 			failures += 1
-		print("BOT seed=%d %s ticks=%d (%.1fs game, %.2fs wall, x%.0f) hp=%.0f kills=%d breaks=%d shots=%d hits=%d glance=%d hurt=%d dodge=%d graze=%d overheat=%d stuck=%d illegal=%d %s" % [
+		print("BOT seed=%d %s ticks=%d (%.1fs game, %.2fs wall, x%.0f) hp=%.0f kills=%d breaks=%d shots=%d hits=%d glance=%d hurt=%d dodge=%d graze=%d overheat=%d stuck=%d illegal=%d tele=%d %s" % [
 			seed_v, res["outcome"], sim.tick, game_s, wall, res["speed_x_realtime"], sim.p_hp, sim.st_kills, sim.st_breaks, sim.st_shots, sim.st_hits, sim.st_glances,
-			sim.st_hurt, sim.st_dodges, sim.st_grazes, sim.st_overheats, sim.st_stuck, sim.illegal_transitions, "SOFTLOCK/FAULT" if bad else "ok"])
+			sim.st_hurt, sim.st_dodges, sim.st_grazes, sim.st_overheats, sim.st_stuck, sim.illegal_transitions, ev_count[PD.EV_TELEGRAPH], "SOFTLOCK/FAULT" if bad else "ok"])
 		if out_dir != "":
 			DirAccess.make_dir_recursive_absolute(out_dir)
 			rep.save(out_dir.path_join("bot_seed_%d.replay" % seed_v))

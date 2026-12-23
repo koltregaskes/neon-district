@@ -205,13 +205,13 @@ func on_event(type: int, actor: int, part: int, pos: Vector3, dir: Vector3, f: f
 				flash(pos, 0.4 + minf(f, 60.0) * 0.012, 0.07, Color(1.0, 0.85, 0.5))
 				sparks(pos, -dir * 0.6, 5 + int(minf(f, 60.0) * 0.15), 8.0, Color(1.0, 0.7, 0.25))
 		PD.EV_BREAK:
-			flash(pos, 1.1, 0.06, Color(1.0, 0.95, 0.85))
+			flash(pos, 0.8, 0.05, Color(1.0, 0.95, 0.85))
 			light(pos, Color(1.0, 0.8, 0.5), 8.0, 0.16, 11.0)
 			sparks(pos, Vector3.UP * 0.6 + dir * 0.6, 28, 11.0, Color(1.0, 0.75, 0.3), 1.2)
 			ring(pos, 2.6, 0.22, Color(1.0, 0.8, 0.5))
 		PD.EV_DIE:
 			if actor >= 0:
-				flash(pos + Vector3(0, 1.1, 0), 1.9, 0.08, Color(1.0, 0.9, 0.75))
+				flash(pos + Vector3(0, 1.1, 0), 1.3, 0.05, Color(1.0, 0.9, 0.75))
 				light(pos + Vector3(0, 1.5, 0), Color(1.0, 0.7, 0.4), 10.0, 0.25, 14.0)
 				sparks(pos + Vector3(0, 1.0, 0), Vector3.UP, 46, 12.0, Color(1.0, 0.65, 0.2), 1.6)
 				ring(pos, 4.0, 0.3, Color(1.0, 0.7, 0.4))
@@ -247,10 +247,12 @@ func on_event(type: int, actor: int, part: int, pos: Vector3, dir: Vector3, f: f
 
 # ------------------------------------------------------------ per frame
 
-func update(delta: float, alpha: float) -> void:
+## delta is world time (near zero during a freeze); real is wall time. Flashes, lights and rings run on wall
+## time so an impact frame is bright for a couple of frames and then gone, while the world it hit stays held.
+func update(delta: float, alpha: float, real: float = -1.0) -> void:
 	_tracers(alpha)
 	_particles(delta)
-	_timed(delta)
+	_timed(real if real >= 0.0 else delta)
 	_telegraphs(delta, alpha)
 
 func _tracers(alpha: float) -> void:

@@ -35,7 +35,7 @@ void fragment() {
 			float r = length(d) / cut_radius;
 			float nearer = step(-VERTEX.z, holes[i].z - 0.4);
 			hole = max(hole, (1.0 - smoothstep(0.75, 1.0, r)) * nearer);
-			rim = max(rim, smoothstep(0.8, 1.0, r) * (1.0 - smoothstep(1.0, 1.12, r)) * nearer);
+			rim = max(rim, smoothstep(0.94, 1.0, r) * (1.0 - smoothstep(1.0, 1.03, r)) * nearer);
 		}
 		// ordered dither so the hole has a soft edge without transparency sorting
 		vec2 px = floor(FRAGCOORD.xy);
@@ -43,6 +43,6 @@ void fragment() {
 		if (hole * cut > dither) {
 			discard;
 		}
-		EMISSION = vec3(0.25, 0.6, 0.9) * rim * cut * 0.6;
+		EMISSION = vec3(0.5, 0.55, 0.6) * rim * cut * 0.25;
 	}
 }

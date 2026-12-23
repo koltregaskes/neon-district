@@ -9,8 +9,8 @@ signal spark(pos: Vector3, dir: Vector3)
 
 @export var data_path: String = ""
 
-const C_BODY := Color(0.42, 0.44, 0.46)
-const C_LIMB := Color(0.26, 0.27, 0.29)
+const C_BODY := Color(0.62, 0.64, 0.66)
+const C_LIMB := Color(0.44, 0.46, 0.5)
 const C_TOOL := Color(0.75, 0.6, 0.12)
 const C_WEAK := Color(1.0, 0.55, 0.08)
 const C_PLAYER := Color(0.82, 0.84, 0.86)
@@ -31,6 +31,8 @@ var collapse := 0.0
 var kick := 0.0
 var last_step := 0.0
 var actions: Dictionary = {}
+var died_with: Dictionary = {}       # parts thrown off by the death itself
+var debris_heat: Dictionary = {}     # name -> seconds of glow left
 
 func _ready() -> void:
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(data_path))
@@ -139,7 +141,11 @@ func present(state: Dictionary, events: Array, delta: float) -> void:
 				kick = 1.0
 			"die":
 				for pn: String in part_nodes.keys():
-					part_flash[pn] = 0.14
+					part_flash[pn] = 0.06
+					# whatever is still bolted on, apart from the chassis, is thrown clear
+					if not is_player and pn != "body" and parts.has(pn) and parts[pn]["attached"] and not debris_live(pn):
+						_detach(pn, e["dir"], float(e["force"]) + 0.6)
+						died_with[pn] = true
 	kick = maxf(0.0, kick - delta * 14.0)
 	# ---- whole-body pose
 	var speed := Vector2(vel.x, vel.z).length()
@@ -215,7 +221,7 @@ func present(state: Dictionary, events: Array, delta: float) -> void:
 	for pn: String in part_nodes.keys():
 		var node: Node3D = part_nodes[pn]
 		var ps: Dictionary = parts[pn]
-		var on: bool = ps["attached"]
+		var on: bool = ps["attached"] and not died_with.has(pn)
 		node.visible = on
 		if not on:
 			continue
@@ -253,7 +259,7 @@ func present(state: Dictionary, events: Array, delta: float) -> void:
 			part_flash[pn] = fl - delta
 			m.albedo_color = Color(1, 1, 1)
 			m.emission = Color(1, 1, 1)
-			m.emission_energy_multiplier = 4.0
+			m.emission_energy_multiplier = 1.4
 		else:
 			m.albedo_color = col
 			if part_weak[pn] and alive:
@@ -295,6 +301,11 @@ func present(state: Dictionary, events: Array, delta: float) -> void:
 			else:
 				footfall.emit(n.position, 0.5)
 		dd[1] = v
+		var heat: float = debris_heat.get(pn2, 0.0)
+		if heat > 0.0:
+			heat = maxf(0.0, heat - delta)
+			debris_heat[pn2] = heat
+			(dd[4] as StandardMaterial3D).emission_energy_multiplier = 3.0 * heat / 0.7
 		dd[3] = float(dd[3]) - delta
 		if float(dd[3]) < 0.0:
 			n.visible = false
@@ -310,11 +321,14 @@ func _detach(pn: String, dir: Vector3, force: float) -> void:
 		var copy := src.duplicate() as Node3D
 		copy.top_level = true
 		add_child(copy)
-		dd = [copy, Vector3.ZERO, Vector3.ZERO, 0.0]
-		debris[pn] = dd
 		var dm := StandardMaterial3D.new()
-		dm.albedo_color = (part_base[pn] as Color).darkened(0.35)
+		dm.albedo_color = (part_base[pn] as Color).darkened(0.15)
 		dm.roughness = 0.7
+		dm.emission_enabled = true
+		dm.emission = Color(1.0, 0.55, 0.15)
+		dm.emission_energy_multiplier = 0.0
+		dd = [copy, Vector3.ZERO, Vector3.ZERO, 0.0, dm]
+		debris[pn] = dd
 		for c in copy.get_children():
 			if c is MeshInstance3D:
 				(c as MeshInstance3D).material_override = dm
@@ -329,11 +343,17 @@ func _detach(pn: String, dir: Vector3, force: float) -> void:
 	var h := float(hash(pn) % 100) / 100.0
 	dd[2] = Vector3(6.0 + h * 5.0, 3.0 * (h - 0.5), 4.0 - h * 7.0)
 	dd[3] = 9.0
+	debris_heat[pn] = 0.7
 	for i in 5:
 		spark.emit(src.global_position, (out + Vector3(0, 1, 0)).normalized())
 
 ## Hide everything left over from a previous use, so a pooled body starts clean.
+func debris_live(pn: String) -> bool:
+	return debris.has(pn) and (debris[pn][0] as Node3D).visible
+
 func reset_body() -> void:
+	died_with.clear()
+	debris_heat.clear()
 	for pn: String in debris.keys():
 		(debris[pn][0] as Node3D).visible = false
 	for pn2: String in part_flash.keys():

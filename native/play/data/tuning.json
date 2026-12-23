@@ -55,7 +55,7 @@
       "id": "cutter", "name": "Rivet cutter", "family": "cut",
       "cool_delay": 26, "cool_rate": 0.011, "overheat_lock": 105, "vent_ticks": 44, "switch_ticks": 12,
       "primary": {"interval": 5, "charge": 0, "damage": 7.0, "pen": 1, "speed": 78.0, "range": 26.0, "radius": 0.06, "pierce": 0, "pellets": 1, "fan": 0.0,
-        "spread": 0.010, "bloom": 0.005, "bloom_max": 0.045, "heat": 0.03, "knock": 3.0, "limb_mult": 2.2, "core_mult": 1.0, "shock": 0.0,
+        "spread": 0.010, "bloom": 0.005, "bloom_max": 0.045, "heat": 0.03, "knock": 3.0, "limb_mult": 1.7, "core_mult": 1.0, "shock": 0.0,
         "hitstop": 0, "recoil": 0.22, "trauma": 0.035, "push": 0.0, "flash": 0.7},
       "alt": {"interval": 26, "charge": 15, "damage": 46.0, "pen": 1, "speed": 40.0, "range": 13.0, "radius": 0.85, "pierce": 4, "pellets": 1, "fan": 0.0,
         "spread": 0.0, "bloom": 0.02, "bloom_max": 0.045, "heat": 0.3, "knock": 26.0, "limb_mult": 2.4, "core_mult": 0.6, "shock": 0.0,

@@ -16,8 +16,10 @@ var venting_hold: bool = false
 var dodge_hold: int = 0
 var scripted_weapon: int = -1    # set to force a weapon, -1 lets the bot choose
 var passive: bool = false        # move and dodge but never shoot (for tests)
+var seen_windup: PackedByteArray = PackedByteArray()    # per machine: 0 not winding up, 1 noticed, 2 missed it
 
 func setup(seed_v: int, skill_v: float = 0.8) -> void:
+	seen_windup.resize(PlaySim.MAX_MACHINES); seen_windup.fill(0)
 	rng.seed_with(seed_v ^ 0x5EED)
 	skill = skill_v
 
@@ -56,7 +58,14 @@ func decide(sim: PlaySim, out: PlaySim.InputFrame) -> void:
 		if m.fuse >= 0 and m.fuse < 30 and (m.pos - p.pos).length() < sim.c_cell_r + 1.5:
 			threatened = true
 			threat_dir = (p.pos - m.pos).normalized()
-		if m.state == PD.ST_WINDUP or m.state == PD.ST_ACTIVE:
+		if m.state != PD.ST_WINDUP and m.state != PD.ST_ACTIVE:
+			seen_windup[i] = 0
+		else:
+			if seen_windup[i] == 0:
+				# a clumsy player misreads some attacks altogether
+				seen_windup[i] = 2 if rng.f() < (1.0 - skill) * 0.6 else 1
+			if seen_windup[i] == 2:
+				continue
 			var ad: SimData.ActionDef = m.def.actions[m.action]
 			var left := m.state_len - m.state_t
 			var react := 4 + int((1.0 - skill) * 6.0)
@@ -128,7 +137,7 @@ func decide(sim: PlaySim, out: PlaySim.InputFrame) -> void:
 	var mode := sim.data.weapons[w].primary
 	var in_range := dist < mode.speed * float(mode.life) / 60.0 - 1.0
 	if scripted_weapon >= 0 and scripted_weapon != w:
-		out.buttons |= [PD.B_W1, PD.B_W2, PD.B_W3][scripted_weapon]
+		out.buttons |= PD.B_W1 << scripted_weapon
 	if venting_hold:
 		if heat < 0.1:
 			venting_hold = false
