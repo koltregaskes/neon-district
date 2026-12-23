@@ -177,6 +177,88 @@ def deck_plate_4():
     hs.part("deck_plate", P, bevel=0.006)
 
 @module
+def deck_steel_4():
+    """Steel quay deck bay: four chequer plates in a bolted frame, a twist-lock socket and lifting eyes."""
+    P = [hs.box((4, 4, 0.3), (0, 0, -0.15), material="steel_dark")]
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            P.append(hs.box((1.82, 1.82, 0.02), (sx * 0.98, sy * 0.98, 0.002), material="chequer_plate"))
+            P.append(hs.bolts(hs.grid(4, 4, 1.62, 1.62, (sx * 0.98, sy * 0.98, 0.012)), r=0.016, h=0.008))
+            P.append(hs.box((0.16, 0.035, 0.014), (sx * 0.98, sy * 1.6, 0.016), material="steel_bare"))
+    P.append(hs.box((4, 0.1, 0.012), (0, 0, 0.006), material="steel_rusty"))
+    P.append(hs.box((0.1, 4, 0.012), (0, 0, 0.006), material="steel_rusty"))
+    hs.groove(P[0], (0.2, 0.12, 0.05), (0, 0, 0), material="steel_bare")
+    P.append(hs.box((0.34, 0.26, 0.016), (0, 0, 0.012), material="paint_yellow"))
+    hs.groove(P[-1], (0.18, 0.1, 0.05), (0, 0, 0.012), material="steel_dark")
+    hs.part("deck_steel", P, bevel=0.004)
+
+@module
+def deck_hatch_4():
+    """Deck slab with a large hinged hatch cover, hazard border and recessed pull handles."""
+    P = [hs.box((4, 4, 0.3), (0, 0, -0.15), material="deck")]
+    hs.groove(P[0], (2.7, 2.7, 0.03), (0, 0, 0), material="concrete_dark")
+    P.append(hs.box((2.62, 2.62, 0.03), (0, 0, 0.0), material="chequer_plate"))
+    for s in (-1, 1):
+        P.append(hs.box((2.62, 0.09, 0.006), (0, s * 1.2, 0.017), material="paint_yellow"))
+        P.append(hs.box((0.09, 2.62, 0.006), (s * 1.2, 0, 0.017), material="paint_yellow"))
+        P.append(hs.cyl(0.035, 0.42, (s * 0.7, 1.33, 0.02), (0, 90, 0), segs=10, material="steel_bare"))
+        hs.groove(P[1], (0.3, 0.1, 0.03), (s * 0.8, -0.95, 0.015), material="steel_dark")
+        P.append(hs.cyl(0.012, 0.26, (s * 0.8, -0.95, 0.008), (0, 90, 0), segs=8, material="steel_bare"))
+    P.append(hs.bolts(hs.grid(6, 6, 2.44, 2.44, (0, 0, 0.015)), r=0.014, h=0.007))
+    for s in (-1, 1):
+        hs.groove(P[0], (4.2, 0.02, 0.02), (0, s * 1.995, 0), material="concrete_dark")
+        hs.groove(P[0], (0.02, 4.2, 0.02), (s * 1.995, 0, 0), material="concrete_dark")
+    hs.part("deck_hatch", P, bevel=0.005)
+
+@module
+def crane_rail_4():
+    """Crane rail let into the deck: bed plate, rail head, clips and bolts. Lays over deck tiles."""
+    P = [hs.box((4, 0.46, 0.014), (0, 0, 0.007), material="steel_rusty")]
+    P.append(hs.box((4, 0.075, 0.05), (0, 0, 0.025), material="steel_bare"))
+    P.append(hs.box((4, 0.16, 0.016), (0, 0, 0.016), material="steel_dark"))
+    for i in range(8):
+        x = -1.75 + i * 0.5
+        for s in (-1, 1):
+            P.append(hs.box((0.09, 0.07, 0.022), (x, s * 0.11, 0.022), material="steel_dark"))
+        P.append(hs.bolts([(x, -0.17, 0.014), (x, 0.17, 0.014)], r=0.016, h=0.012))
+    for s in (-1, 1):
+        P.append(hs.box((4, 0.03, 0.02), (0, s * 0.225, 0.008), material="paint_yellow"))
+    hs.part("crane_rail", P, bevel=0.003)
+
+@module
+def crane_leg():
+    """Rail-mounted gantry crane leg: wheeled bogie on the deck rail, drive housing, leg column with ladder and cable run."""
+    P = []
+    P.append(hs.box((3.4, 0.7, 0.55), (0, 0, 0.62), material="paint_yellow"))
+    P.append(hs.box((3.5, 0.74, 0.08), (0, 0, 0.36), material="steel_dark"))
+    for sx in (-1, 1):
+        for wx in (0.55, 1.25):
+            P.append(hs.cyl(0.3, 0.16, (sx * wx, 0, 0.3), (90, 0, 0), segs=24, material="steel_bare"))
+            P.append(hs.cyl(0.36, 0.03, (sx * wx, 0.09, 0.3), (90, 0, 0), segs=24, material="steel_dark"))
+            P.append(hs.cyl(0.11, 0.24, (sx * wx, 0, 0.3), (90, 0, 0), segs=12, material="steel_dark"))
+        P.append(hs.box((0.5, 0.9, 0.5), (sx * 0.9, 0, 0.3), material="steel_dark"))
+        P.append(hs.box((0.16, 0.4, 0.3), (sx * 1.84, 0, 0.5), material="steel_dark"))
+        P.append(hs.cyl(0.12, 0.1, (sx * 1.97, 0, 0.5), (0, 90, 0), segs=12, material="rubber_black"))
+        for k in range(5):
+            P.append(hs.box((0.02, 0.006, 0.5), (sx * (0.2 + k * 0.28), -0.353, 0.62), (0, 35, 0), material="paint_black"))
+    P.append(hs.box((0.7, 0.5, 0.6), (-0.9, 0.55, 0.75), material="steel_painted"))
+    P.append(hs.cyl(0.2, 0.5, (0.1, 0.55, 0.7), (0, 90, 0), segs=16, material="steel_dark"))
+    P.append(hs.bolts(hs.grid(3, 3, 0.5, 0.4, (-0.9, 0.805, 0.75), u=(1, 0, 0), v=(0, 0, 1)), r=0.014, h=0.01, normal=(0, 1, 0)))
+    leg = hs.box((0.9, 0.62, 8.2), (0, 0, 5.0), material="paint_yellow")
+    P.append(leg)
+    for z in (1.6, 3.6, 5.6, 7.6):
+        P.append(hs.box((0.98, 0.7, 0.1), (0, 0, z), material="steel_dark"))
+        P.append(hs.bolts(hs.grid(4, 1, 0.7, 0.0, (0, -0.352, z), u=(1, 0, 0), v=(0, 0, 1)), r=0.016, h=0.01, normal=(0, -1, 0)))
+    for sx in (-1, 1):
+        P.append(hs.box((0.03, 0.03, 7.6), (0.62 + sx * 0.2, 0.0, 4.9), material="steel_bare"))
+    for i in range(24):
+        P.append(hs.cyl(0.012, 0.4, (0.62, 0.0, 1.3 + i * 0.3), (0, 90, 0), segs=6, material="steel_bare"))
+    P.append(hs.tube([(-0.47, 0.2, 0.9), (-0.5, 0.25, 3.0), (-0.47, 0.2, 6.0), (-0.5, 0.25, 9.0)], 0.03, material="rubber_black", segs=8))
+    P.append(hs.box((0.5, 0.02, 0.36), (0, -0.322, 2.4), material="paint_white"))
+    P.append(hs.box((0.12, 0.1, 0.16), (0.2, -0.36, 1.25), material="emit_amber"))
+    hs.part("crane_leg", P, bevel=0.006)
+
+@module
 def kerb_4():
     P = [hs.box((4, 0.3, 0.14), (0, 0, 0.07), material="concrete")]
     for i in range(4):
@@ -749,6 +831,25 @@ def litter():
     P.append(hs.sphere(0.28, (0.5, 0.2, 0.16), (1.0, 0.8, 0.6), segs=10, rings=6, material="plastic_dark"))
     P.append(hs.sphere(0.22, (0.15, 0.35, 0.13), (1.0, 0.9, 0.6), segs=10, rings=6, material="plastic_dark"))
     hs.part("litter", P, bevel=0, do_finish=False)
+
+@module
+def grit():
+    """Fine deck debris: chips, shards, bolts, washers, paper scraps and wire offcuts, for dense scatter."""
+    rnd = random.Random(77)
+    P = []
+    for i in range(46):
+        x, y = rnd.uniform(-1.1, 1.1), rnd.uniform(-0.7, 0.7)
+        k = rnd.random()
+        if k < 0.45:   # concrete and rust chips
+            sz = (rnd.uniform(0.02, 0.07), rnd.uniform(0.015, 0.05), rnd.uniform(0.008, 0.025))
+            P.append(hs.box(sz, (x, y, sz[2] / 2), (rnd.uniform(-12, 12), rnd.uniform(-12, 12), rnd.uniform(0, 180)), material=rnd.choice(["concrete_dark", "concrete_dirty", "rust", "steel_rusty", "concrete_dirty", "rubber_black"])))
+        elif k < 0.65:  # bolts and offcuts
+            P.append(hs.cyl(rnd.uniform(0.006, 0.014), rnd.uniform(0.03, 0.09), (x, y, 0.012), (90, 0, rnd.uniform(0, 180)), segs=6, material=rnd.choice(["steel_rusty", "steel_dark", "steel_bare"])))
+        elif k < 0.9:   # washers and caps
+            P.append(hs.cyl(rnd.uniform(0.015, 0.03), 0.006, (x, y, 0.003), (0, 0, 0), segs=10, material=rnd.choice(["steel_dark", "steel_rusty", "paint_red"])))
+        else:           # paper and tape scraps
+            P.append(hs.box((rnd.uniform(0.05, 0.14), rnd.uniform(0.03, 0.1), 0.003), (x, y, 0.003), (rnd.uniform(-4, 4), rnd.uniform(-4, 4), rnd.uniform(0, 180)), material=rnd.choice(["paint_grey", "concrete_panels", "concrete_dirty"])))
+    hs.part("grit", P, bevel=0, do_finish=False)
 
 def sign(name):
     s = SIGNS[name]
