@@ -117,7 +117,7 @@ func _environment() -> void:
 		env.sky = sky
 		env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.45
+	env.tonemap_exposure = 1.25
 	env.tonemap_white = 6.0
 	env.ssao_enabled = true
 	env.ssao_radius = 1.2
@@ -132,21 +132,21 @@ func _environment() -> void:
 	env.ssr_fade_out = 2.0
 	env.ssr_depth_tolerance = 0.3
 	env.glow_enabled = true
-	env.glow_intensity = 0.85
+	env.glow_intensity = 0.7
 	env.glow_bloom = 0.06
-	env.glow_hdr_threshold = 1.0
+	env.glow_hdr_threshold = 1.5
 	env.glow_hdr_scale = 1.6
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	env.set_glow_level(1, 0.3); env.set_glow_level(2, 0.6); env.set_glow_level(3, 0.9); env.set_glow_level(4, 0.8); env.set_glow_level(5, 0.6); env.set_glow_level(6, 0.4)
 	env.volumetric_fog_enabled = true
-	env.volumetric_fog_density = 0.010
+	env.volumetric_fog_density = FOG_BASE
 	env.volumetric_fog_albedo = Color(0.82, 0.88, 1.0)
 	env.volumetric_fog_emission = Color(0.02, 0.03, 0.05)
-	env.volumetric_fog_emission_energy = 0.6
+	env.volumetric_fog_emission_energy = 0.3
 	env.volumetric_fog_anisotropy = 0.55
 	env.volumetric_fog_length = 160.0
 	env.volumetric_fog_detail_spread = 2.0
-	env.volumetric_fog_ambient_inject = 0.3
+	env.volumetric_fog_ambient_inject = 0.12
 	env.volumetric_fog_temporal_reprojection_enabled = true
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.05, 0.075, 0.11)
@@ -155,8 +155,8 @@ func _environment() -> void:
 	env.fog_height = -4.0
 	env.fog_height_density = 0.03
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.08
-	env.adjustment_saturation = 1.08
+	env.adjustment_contrast = 1.17
+	env.adjustment_saturation = 1.12
 	var we := WorldEnvironment.new()
 	we.environment = env
 	var comp := Compositor.new()
@@ -357,25 +357,38 @@ func _lower_level() -> void:
 	for i in range(-3, 4):
 		var x := i * 9.0 + 2.0
 		kit("column_truss", Vector3(x, y, 11.4), 0)
-		omni(Vector3(x, y + 6.2, 12.6), Color(1.0, 0.55, 0.16), 5.0, 15.0, i % 2 == 0, 2.2)
+		omni(Vector3(x, y + 6.2, 12.6), Color(1.0, 0.55, 0.16), 4.4, 12.0, i % 2 == 0, 1.4)
 		kit("piperack_8", Vector3(x + 4.0, y, 31.0), 0)
 	for i in range(-2, 3):
 		_stack(Vector3(i * 6.4, y, 33.5), 0, 2 + (absi(i) % 2))
 	# east side
 	for j in range(-2, 3):
 		kit("rail_track_8", Vector3(22.0, y, j * 8.0), 90)
-		omni(Vector3(19.5, y + 5.0, j * 8.0 + 3.0), Color(1.0, 0.55, 0.16), 4.0, 14.0, false, 2.0)
+		omni(Vector3(19.5, y + 5.0, j * 8.0 + 3.0), Color(1.0, 0.55, 0.16), 2.6, 10.0, false, 1.2)
+	# more traffic and cargo below, with cool work lights against the sodium
+	for c in [["red", Vector3(-22.0, 15.0, 0.0)], ["green", Vector3(0.5, 27.0, 0.0)], ["white", Vector3(17.0, 27.0, 0.0)], ["teal", Vector3(-14.0, 20.5, 0.0)]]:
+		kit("agv", Vector3(c[1].x, y + 0.2, c[1].y), 0)
+		kit("container_" + c[0], Vector3(c[1].x, y + 1.32, c[1].y), 0)
+		omni(Vector3(c[1].x + 3.8, y + 1.2, c[1].y), Color(0.2, 0.9, 1.0), 2.4, 7.0, false, 1.6)
+	for i in range(-3, 4):
+		_stack(Vector3(i * 9.0 - 2.5, y, 23.8), 90, 1 + (absi(i * 3) % 3))
+		kit("light_pole", Vector3(i * 9.0 + 6.0, y, 17.7), 180)
+		spot(Vector3(i * 9.0 + 6.0, y + 6.7, 17.7), Vector3(i * 9.0 + 6.0, y, 19.0), Color(0.75, 0.9, 1.0), 6.0, 14.0, 60.0, i == 0, 0.8)
+		kit("neon_cyan" if i % 2 == 0 else "neon_amber", Vector3(i * 9.0 + 2.0, y + 7.6, 11.0), 0)
+	for i in range(-4, 5):
+		kit("beacon_post", Vector3(i * 6.0, y, 17.6), 0)
+		kit("beacon_post", Vector3(i * 6.0 + 3.0, y, 24.2), 0)
 	var fv := FogVolume.new()
 	fv.size = Vector3(110, 7, 60)
 	fv.position = Vector3(5, y + 2.5, 22)
 	var fm := FogMaterial.new()
-	fm.density = 0.035
+	fm.density = 0.014
 	fm.albedo = Color(0.9, 0.8, 0.7)
 	fm.edge_fade = 0.4
 	fv.material = fm
 	add_child(fv)
 
-func _steam(pos: Vector3, col := Color(0.8, 0.86, 0.95), amount := 28) -> void:
+func _steam(pos: Vector3, col := Color(0.8, 0.86, 0.95), amount := 48) -> void:
 	var p := GPUParticles3D.new()
 	p.amount = amount
 	p.lifetime = 5.0
@@ -398,16 +411,18 @@ func _steam(pos: Vector3, col := Color(0.8, 0.86, 0.95), amount := 28) -> void:
 	var gt := GradientTexture1D.new(); gt.gradient = g; pm.color_ramp = gt
 	pm.angle_min = 0.0; pm.angle_max = 360.0
 	p.process_material = pm
-	var q := QuadMesh.new(); q.size = Vector2(2.4, 2.4)
+	var q := QuadMesh.new(); q.size = Vector2(3.4, 3.4)
 	var m := StandardMaterial3D.new()
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	m.albedo_color = Color(col.r, col.g, col.b, 0.55)
+	m.albedo_color = Color(col.r, col.g, col.b, 0.2)
 	m.albedo_texture = _puff()
 	m.vertex_color_use_as_albedo = true
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.billboard_keep_scale = true
-	m.proximity_fade_enabled = true; m.proximity_fade_distance = 0.6
+	m.proximity_fade_enabled = true; m.proximity_fade_distance = 1.2
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	m.distance_fade_min_distance = 5.0; m.distance_fade_max_distance = 12.0
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.backlight_enabled = true; m.backlight = Color(0.6, 0.6, 0.6)
 	q.material = m
@@ -437,7 +452,50 @@ func _puff() -> ImageTexture:
 	_puff_tex = ImageTexture.create_from_image(img)
 	return _puff_tex
 
+func _grunge() -> void:
+	var tex := {}
+	for n in ["stain0", "stain1", "stain2", "stain3", "tyre0", "tyre1", "tyre2", "patch0", "patch1", "patch2", "scuff0", "scuff1", "scuff2"]:
+		tex[n] = ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path("res://assets/gen/grunge/%s.png" % n)))
+	var g := RandomNumberGenerator.new(); g.seed = 5150
+	var place := func(n: String, pos: Vector3, yaw: float, sz: Vector2, mix: float) -> void:
+		var d := Decal.new()
+		d.texture_albedo = tex[n]
+		d.size = Vector3(sz.x, 0.5, sz.y)
+		d.position = pos
+		d.rotation.y = deg_to_rad(yaw)
+		d.albedo_mix = mix
+		d.upper_fade = 0.05; d.lower_fade = 0.05
+		d.cull_mask = 1
+		add_child(d)
+	# tyre tracks along the plant lane and up the branch street
+	for i in 16:
+		place.call("tyre%d" % (i % 3), Vector3(g.randf_range(-22, 14), 0.05, g.randf_range(-2.8, 2.8)), 90.0 + g.randf_range(-7, 7), Vector2(2.2, g.randf_range(7, 12)), g.randf_range(0.35, 0.7))
+	for i in 7:
+		place.call("tyre%d" % (i % 3), Vector3(g.randf_range(0.8, 6.5), 0.05, g.randf_range(-30, -9)), g.randf_range(-6, 6), Vector2(2.2, g.randf_range(7, 11)), g.randf_range(0.35, 0.7))
+	place.call("tyre1", Vector3(2.5, 0.05, -5.5), 38.0, Vector2(2.2, 9.0), 0.6)
+	for i in 34:
+		var pz := g.randf_range(-7.5, 7.5)
+		place.call("stain%d" % (i % 4), Vector3(g.randf_range(-23, 15), 0.05, pz), g.randf_range(0, 360), Vector2.ONE * g.randf_range(0.9, 3.2), g.randf_range(0.45, 0.85))
+	for i in 12:
+		place.call("stain%d" % (i % 4), Vector3(g.randf_range(-3.5, 7.5), 0.05, g.randf_range(-31, -8)), g.randf_range(0, 360), Vector2.ONE * g.randf_range(0.9, 2.8), g.randf_range(0.45, 0.85))
+	for i in 9:
+		place.call("patch%d" % (i % 3), Vector3(g.randf_range(-22, 14), 0.05, g.randf_range(-7, 7)), [0.0, 90.0][i % 2] + g.randf_range(-2, 2), Vector2(g.randf_range(2.0, 4.5), g.randf_range(1.6, 3.4)), g.randf_range(0.3, 0.5))
+	for i in 14:
+		place.call("scuff%d" % (i % 3), Vector3(g.randf_range(-22, 14), 0.05, g.randf_range(-7.5, 7.5)), g.randf_range(0, 360), Vector2.ONE * g.randf_range(1.5, 3.5), g.randf_range(0.15, 0.3))
+
 func _dressing() -> void:
+	_grunge()
+	# low haze hugging the deck, so fog is thick at the ankles and clear at height
+	var hz := FogVolume.new()
+	hz.size = Vector3(60, 2.2, 46)
+	hz.position = Vector3(-4, 1.0, -8)
+	var hm := FogMaterial.new()
+	hm.density = 0.022
+	hm.albedo = Color(0.8, 0.88, 1.0)
+	hm.edge_fade = 0.6
+	hm.height_falloff = 1.5
+	hz.material = hm
+	add_child(hz)
 	# neon tubing tracing the shop fronts and upper container edges
 	var ncol := ["cyan", "magenta", "amber", "green", "magenta", "cyan"]
 	var xs := [-7.2, -13.5, -19.8]
@@ -494,7 +552,7 @@ func _dressing() -> void:
 		kit("litter", l[0], l[1])
 	# steam off the vent, a drain and the noodle stall
 	_steam(Vector3(-10.4, 2.6, -8.6), Color(1.0, 0.92, 0.85), 22)
-	_steam(Vector3(-1.5, 0.1, 2.0))
+	_steam(Vector3(-9.0, 0.1, 5.6))
 	_steam(Vector3(6.0, 0.1, -11.0))
 	_steam(Vector3(-18.0, 0.1, 6.0), Color(0.8, 0.86, 0.95), 20)
 
@@ -515,6 +573,7 @@ func _key_lights() -> void:
 	kit("flood_tower", Vector3(-30.0, 0, -22.0), 50)
 	var k := spot(Vector3(-29.5, 22.0, -21.5), Vector3(-2.0, 0, -1.0), Color(0.72, 0.85, 1.0), 60.0, 80.0, 24.0, true, 0.9)
 	k.shadow_blur = 2.0
+	k.spot_angle_attenuation = 2.2
 	kit("flood_tower", Vector3(22.0, 0, -36.0), -30)
 	spot(Vector3(21.7, 22.0, -35.6), Vector3(3.0, 0, -12.0), Color(1.0, 0.82, 0.62), 45.0, 70.0, 22.0, true, 0.9)
 	var rp := ReflectionProbe.new()
@@ -560,14 +619,16 @@ func _rain() -> void:
 	pm.scale_max = 1.3
 	p.process_material = pm
 	var q := QuadMesh.new()
-	q.size = Vector2(0.007, 0.3)
+	q.size = Vector2(0.008, 0.46)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(0.8, 0.88, 1.0, 0.10)
+	m.albedo_color = Color(0.8, 0.88, 1.0, 0.15)
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.billboard_keep_scale = true
 	m.vertex_color_use_as_albedo = false
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	m.distance_fade_min_distance = 5.0; m.distance_fade_max_distance = 11.0
 	q.material = m
 	p.draw_pass_1 = q
 	p.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Y_TO_VELOCITY
@@ -608,9 +669,14 @@ func _actors() -> void:
 	if ResourceLoader.exists(GEN % "char_lasher"):
 		var m := kit("char_lasher", Vector3(-3.4, 0, -1.6), 55)
 		actors["machine"] = m
+		spot(Vector3(-6.5, 7.5, 2.5), Vector3(-3.4, 1.0, -1.6), Color(1.0, 0.86, 0.68), 14.0, 16.0, 26.0, true, 0.25).spot_angle_attenuation = 2.0
+		spot(Vector3(-1.0, 6.5, -7.0), Vector3(-3.4, 1.2, -1.6), Color(0.3, 0.85, 1.0), 22.0, 15.0, 24.0, false, 0.3).spot_angle_attenuation = 2.0
+		omni(Vector3(-3.0, 1.55, -1.0), Color(1.0, 0.12, 0.08), 0.8, 2.5, false, 0.6)
 	if ResourceLoader.exists(GEN % "char_fitter"):
 		var f := kit("char_fitter", Vector3(2.6, 0, 1.4), -65)
 		actors["player"] = f
+		spot(Vector3(5.5, 6.5, 5.0), Vector3(2.6, 1.0, 1.4), Color(1.0, 0.88, 0.72), 12.0, 13.0, 24.0, true, 0.25).spot_angle_attenuation = 2.0
+		spot(Vector3(0.5, 5.5, -3.0), Vector3(2.6, 1.2, 1.4), Color(0.35, 0.8, 1.0), 18.0, 12.0, 22.0, false, 0.3).spot_angle_attenuation = 2.0
 
 func _camera() -> void:
 	cam = Camera3D.new()
@@ -622,12 +688,13 @@ func _camera() -> void:
 	attrs.dof_blur_amount = 0.07
 	cam.attributes = attrs
 
+const FOG_BASE := 0.0055
 const SHOTS := {
 	"establish": {"target": Vector3(-5.0, 1.5, -3.5), "yaw": 32.0, "pitch": 42.0, "dist": 42.0, "fov": 27.0},
-	"duel": {"target": Vector3(-0.4, 1.0, -0.2), "yaw": 30.0, "pitch": 36.0, "dist": 22.0, "fov": 24.0},
-	"shops": {"target": Vector3(-12.6, 2.6, -7.6), "yaw": 38.0, "pitch": 11.0, "dist": 17.0, "fov": 36.0, "fog": 0.5},
-	"edge": {"target": Vector3(2.0, -3.0, 10.0), "yaw": -32.0, "pitch": 40.0, "dist": 34.0, "fov": 30.0},
-	"street": {"target": Vector3(2.0, 3.0, -16.0), "yaw": 8.0, "pitch": 18.0, "dist": 30.0, "fov": 32.0, "fog": 0.4},
+	"duel": {"target": Vector3(-0.6, 1.0, -0.4), "yaw": 24.0, "pitch": 34.0, "dist": 17.0, "fov": 24.0},
+	"shops": {"target": Vector3(-12.6, 2.6, -7.6), "yaw": 38.0, "pitch": 11.0, "dist": 17.0, "fov": 36.0, "fog": 0.7},
+	"edge": {"target": Vector3(3.0, -1.2, 6.5), "yaw": -34.0, "pitch": 33.0, "dist": 30.0, "fov": 30.0},
+	"street": {"target": Vector3(2.0, 3.0, -16.0), "yaw": 8.0, "pitch": 18.0, "dist": 30.0, "fov": 32.0, "fog": 0.7},
 }
 
 func get_shots() -> Dictionary:
@@ -648,7 +715,7 @@ func _place_cam(target: Vector3, yaw: float, pitch: float, dist: float, fov: flo
 func apply_shot(n: String) -> void:
 	var s: Dictionary = SHOTS[n]
 	_place_cam(s["target"], s["yaw"], s["pitch"], s["dist"], s["fov"])
-	env.volumetric_fog_density = 0.010 * float(s.get("fog", 1.0))
+	env.volumetric_fog_density = FOG_BASE * float(s.get("fog", 1.0))
 
 func clip_tick(_n: String, f: int) -> void:
 	var t := f / 600.0

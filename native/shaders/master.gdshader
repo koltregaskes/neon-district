@@ -124,8 +124,8 @@ void fragment() {
 	vec3 gn = normalize(wnrm);
 	nw = normalize(mix(nw, gn, wetmask * up * 0.7));
 	if (puddles > 0.0 && up > 0.85) {
-		float pn = texture(noise_tex, wpos.xz * 0.045).r * 0.65 + texture(noise_tex, wpos.xz * 0.17 + 0.3).g * 0.35;
-		float pm = smoothstep(1.0 - puddles * 0.62, 1.0 - puddles * 0.62 + 0.07, pn + (0.5 - luma) * 0.08) * wet * smoothstep(0.85, 0.97, up);
+		float pn = texture(noise_tex, wpos.xz * 0.045).r * 0.5 + texture(noise_tex, wpos.xz * 0.13 + 0.3).g * 0.32 + texture(noise_tex, wpos.xz * 0.41 + 0.7).b * 0.18;
+		float pm = smoothstep(1.0 - puddles * 0.74, 1.0 - puddles * 0.74 + 0.2, pn + (0.5 - luma) * 0.1) * wet * smoothstep(0.85, 0.97, up);
 		vec2 rp = ripples(wpos.xz, TIME) * g_rain * 0.035;
 		vec3 pnrm = normalize(vec3(rp.x, 1.0, rp.y));
 		nw = normalize(mix(nw, pnrm, pm));
