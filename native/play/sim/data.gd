@@ -172,6 +172,11 @@ func _apply_play(body_in: Dictionary, mach: Dictionary) -> Dictionary:
 	var ob: Dictionary = mach.get("body", {})
 	for k: String in ob.keys():
 		body[k] = ob[k]
+	# the role in use sets the walking speed and turn; PLAY_GAIT picks another role for a recording
+	var gait: Dictionary = mach.get("gait", {})
+	var use: String = OS.get_environment("PLAY_GAIT") if OS.get_environment("PLAY_GAIT") != "" else String(gait.get("in_use", ""))
+	if gait.has(use):
+		body["max_speed"] = float(gait[use]["max_speed"]); body["turn_rate"] = float(gait[use]["turn_rate"])
 	var op: Dictionary = mach.get("parts", {})
 	var parts: Dictionary = body.get("parts", {})
 	for pn: String in op.keys():

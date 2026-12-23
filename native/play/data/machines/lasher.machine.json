@@ -86,8 +86,8 @@
   "preferred_range": 2.6,
   "body": {
     "mass": 900,
-    "max_speed": 6.0,
-    "turn_rate": 3.2
+    "max_speed": 3.2,
+    "turn_rate": 1.1
   },
   "parts": {
     "body": {
@@ -154,7 +154,7 @@
   },
   "gait": {
     "_about": "Provisional until the body declares its gaits. The role is being settled by recording both: A a heavy that walks and charges, B a chaser that trots.",
-    "in_use": "B",
+    "in_use": "A",
     "A": {
       "gait": "walk",
       "max_speed": 3.2,
