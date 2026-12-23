@@ -20,6 +20,8 @@ func _count(img: Image) -> int:
 
 func _run() -> void:
 	var out_dir := OS.get_environment("PLAY_OUT")
+	if out_dir != "":
+		DirAccess.make_dir_recursive_absolute(out_dir)
 	var min_visible := float(OS.get_environment("PLAY_MIN_VISIBLE")) if OS.has_environment("PLAY_MIN_VISIBLE") else 0.6
 	var data := SimData.new()
 	data.load_all()
