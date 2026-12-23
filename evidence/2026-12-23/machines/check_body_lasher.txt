@@ -1,0 +1,8 @@
+CHECK_BODY body native/machines/lasher/lasher.body.json against play data origin/native/play (92c3c11):native/play/data/machines/lasher.machine.json
+  parts 9, actions 6, sockets 4
+  note: max_speed: the game uses 6.0, the body was authored for 2.4
+  note: turn_rate: the game uses 3.2, the body was authored for 1.1
+  note: foot slide not measured (set PLAY_SCENE to the body scene to measure it)
+  FAIL: max_speed: the game moves it at 6.0, more than one and a half times the authored 2.4, so feet will slide
+  FAIL: gait 'trot' is chosen in the play data but the body declares only ["walk", "bound"]
+CHECK_BODY lasher: FAIL (2 problems)
