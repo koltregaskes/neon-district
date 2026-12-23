@@ -226,6 +226,39 @@ def crane_rail_4():
     hs.part("crane_rail", P, bevel=0.003)
 
 @module
+def crane_leg():
+    """Rail-mounted gantry crane leg: wheeled bogie on the deck rail, drive housing, leg column with ladder and cable run."""
+    P = []
+    P.append(hs.box((3.4, 0.7, 0.55), (0, 0, 0.62), material="paint_yellow"))
+    P.append(hs.box((3.5, 0.74, 0.08), (0, 0, 0.36), material="steel_dark"))
+    for sx in (-1, 1):
+        for wx in (0.55, 1.25):
+            P.append(hs.cyl(0.3, 0.16, (sx * wx, 0, 0.3), (90, 0, 0), segs=24, material="steel_bare"))
+            P.append(hs.cyl(0.36, 0.03, (sx * wx, 0.09, 0.3), (90, 0, 0), segs=24, material="steel_dark"))
+            P.append(hs.cyl(0.11, 0.24, (sx * wx, 0, 0.3), (90, 0, 0), segs=12, material="steel_dark"))
+        P.append(hs.box((0.5, 0.9, 0.5), (sx * 0.9, 0, 0.3), material="steel_dark"))
+        P.append(hs.box((0.16, 0.4, 0.3), (sx * 1.84, 0, 0.5), material="steel_dark"))
+        P.append(hs.cyl(0.12, 0.1, (sx * 1.97, 0, 0.5), (0, 90, 0), segs=12, material="rubber_black"))
+        for k in range(5):
+            P.append(hs.box((0.02, 0.006, 0.5), (sx * (0.2 + k * 0.28), -0.353, 0.62), (0, 35, 0), material="paint_black"))
+    P.append(hs.box((0.7, 0.5, 0.6), (-0.9, 0.55, 0.75), material="steel_painted"))
+    P.append(hs.cyl(0.2, 0.5, (0.1, 0.55, 0.7), (0, 90, 0), segs=16, material="steel_dark"))
+    P.append(hs.bolts(hs.grid(3, 3, 0.5, 0.4, (-0.9, 0.805, 0.75), u=(1, 0, 0), v=(0, 0, 1)), r=0.014, h=0.01, normal=(0, 1, 0)))
+    leg = hs.box((0.9, 0.62, 8.2), (0, 0, 5.0), material="paint_yellow")
+    P.append(leg)
+    for z in (1.6, 3.6, 5.6, 7.6):
+        P.append(hs.box((0.98, 0.7, 0.1), (0, 0, z), material="steel_dark"))
+        P.append(hs.bolts(hs.grid(4, 1, 0.7, 0.0, (0, -0.352, z), u=(1, 0, 0), v=(0, 0, 1)), r=0.016, h=0.01, normal=(0, -1, 0)))
+    for sx in (-1, 1):
+        P.append(hs.box((0.03, 0.03, 7.6), (0.62 + sx * 0.2, 0.0, 4.9), material="steel_bare"))
+    for i in range(24):
+        P.append(hs.cyl(0.012, 0.4, (0.62, 0.0, 1.3 + i * 0.3), (0, 90, 0), segs=6, material="steel_bare"))
+    P.append(hs.tube([(-0.47, 0.2, 0.9), (-0.5, 0.25, 3.0), (-0.47, 0.2, 6.0), (-0.5, 0.25, 9.0)], 0.03, material="rubber_black", segs=8))
+    P.append(hs.box((0.5, 0.02, 0.36), (0, -0.322, 2.4), material="paint_white"))
+    P.append(hs.box((0.12, 0.1, 0.16), (0.2, -0.36, 1.25), material="emit_amber"))
+    hs.part("crane_leg", P, bevel=0.006)
+
+@module
 def kerb_4():
     P = [hs.box((4, 0.3, 0.14), (0, 0, 0.07), material="concrete")]
     for i in range(4):
