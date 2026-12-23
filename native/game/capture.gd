@@ -86,6 +86,8 @@ func _lookdev(path: String) -> void:
 	var inst: Node3D = res.instantiate()
 	root.add_child(inst)
 	if inst.has_method("lookdev_pose"): inst.lookdev_pose()
+	var n_set := Mat.apply_tree(inst)
+	print("CAPTURE lookdev surfaces=", n_set, " unknown=", Mat.unknown)
 	var aabb := _aabb(inst)
 	var c := aabb.get_center()
 	var r: float = maxf(aabb.size.length() * 0.5, 0.05)
