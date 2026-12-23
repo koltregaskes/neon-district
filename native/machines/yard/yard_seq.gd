@@ -142,6 +142,9 @@ static func build(name: String, body_json: Dictionary, seed_value := 7) -> YardS
 		_:
 			if name.begins_with("act_"):
 				var a := name.trim_prefix("act_")
+				# starting up opens a machine's life and shutting down ends it: neither is entered from or left to a stand
+				if a == "spawn": return s.act(a).go(3.0)
+				if a == "shutdown": return s.go(1.5).act(a)
 				s.go(0.8).hostile(true, "point", Vector3(1.0, 1.0, 5.0)).go(0.8).act(a).go(1.2)
 				s.hostile(true, "point", Vector3(-1.6, 1.0, 4.0)).go(0.6).act(a).go(0.4)
 				s.hostile(false).go(2.5)

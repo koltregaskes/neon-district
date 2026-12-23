@@ -886,9 +886,11 @@ func _solve_rams(parts: Dictionary) -> void:
 func lamp_mode(state: Dictionary) -> StringName:
 	if not state.get("alive", true): return &"dead"
 	var a: StringName = state.get("action", &"idle")
-	if a != &"idle" and a != &"stagger":
-		return state.get("action_phase", &"windup")
 	if a == &"stagger": return &"stagger"
+	if a == &"spawn": return &"stagger" if float(state.get("action_t", 0.0)) < 0.35 else &"calm"
+	if a == &"shutdown": return &"stagger" if float(state.get("action_t", 0.0)) < 0.6 else &"dead"
+	if a != &"idle":
+		return state.get("action_phase", &"windup")
 	return &"hostile" if float(state.get("aim_weight", 0.0)) >= 0.5 else &"calm"
 
 func _lamp_colour(mode: StringName, t: float, time: float, seed_i: int) -> Array:

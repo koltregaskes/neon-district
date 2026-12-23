@@ -70,7 +70,35 @@ func _action_pose(state: Dictionary) -> Dictionary:
 	if a == &"lance": return _lance(state, tk, time)
 	if a == &"slam": return _slam(tk, time)
 	if a == &"stagger": return _stagger(tk, time, state.get("seed", 0))
+	if a == &"ram": return _ram(tk)
+	if a == &"spawn": return _parked(1.0 - sm(18.0, 84.0, tk), sin(time * 31.0) * 0.012 * sm(10.0, 24.0, tk) * (1.0 - sm(30.0, 60.0, tk)))
+	if a == &"shutdown": return _parked(sm(8.0, 104.0, tk), 0.0)
 	return {}
+
+func _ram(tk: float) -> Dictionary:
+	## 30 ticks of wind-up, 40 active, 36 of recovery. With both tools gone it has only its weight left: it sits
+	## back on its rear legs, drops its nose, and drives through behind its front frame.
+	var back := sm(0.0, 20.0, tk)
+	var drive := sm(20.0, 40.0, tk)
+	var ret := sm(72.0, 105.0, tk)
+	var A_pos := Vector3(0.0, -0.12, -0.26); var A_rot := Vector3(-0.07, 0.0, 0.0)
+	var S_pos := Vector3(0.0, -0.20, 0.28); var S_rot := Vector3(0.13, 0.0, 0.0)
+	var o := {}
+	o["body_pos"] = (A_pos * back).lerp(S_pos, drive) * (1.0 - ret)
+	o["body_rot"] = (A_rot * back).lerp(S_rot, drive) * (1.0 - ret)
+	o["head"] = Vector2(0.0, -0.3) * back * (1.0 - ret)
+	o["arms"] = {"w": sm(0.0, 16.0, tk) * (1.0 - ret), "l": KL["carry"], "r": KR["carry"]}
+	return o
+
+func _parked(k: float, shake: float) -> Dictionary:
+	## Parked: belly low between its feet, tools folded to rest, head bowed. Start-up rises out of it (with a
+	## shudder as the pumps take the weight); shut-down settles into it.
+	var o := {}
+	o["body_pos"] = Vector3(0.0, -0.27 * k + shake, -0.04 * k)
+	o["body_rot"] = Vector3(0.05 * k, 0.0, shake * 0.8)
+	o["head"] = Vector2(0.0, -0.55) * k
+	o["arms"] = {"w": k, "l": KL["rest"], "r": KR["rest"]}
+	return o
 
 func _lance(state: Dictionary, tk: float, time: float) -> Dictionary:
 	## 38 ticks of wind-up, 10 active, 44 of recovery. The machine coils back and to its lance side, holds,
