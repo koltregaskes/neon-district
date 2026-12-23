@@ -31,7 +31,7 @@
   "roll_run": 2.0,
   "yaw_walk": 5.0,
   "yaw_run": 9.0,
-  "crouch_idle": 0.022,
+  "crouch_idle": 0.05,
   "crouch_walk": 0.03,
   "crouch_run": 0.075,
   "lean_v": 2.2,

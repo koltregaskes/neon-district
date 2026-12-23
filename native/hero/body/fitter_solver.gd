@@ -731,7 +731,7 @@ func solve(st: Dictionary, events: Array, dt: float) -> void:
 		yaw_osc = cr["yaw"]
 		roll_g = cr["roll"]
 	# the pelvis rides the planted feet: it gives way so that every planted leg can reach
-	var leg_max := (L1 + L2) * 0.994
+	var leg_max := (L1 + L2) * 0.985    # never the last 1.5 per cent of reach: the knee would snap straight
 	# the pelvis may be drawn towards a foot that is planted too far away; it is let back gently, never snapped
 	pull = Vector3.ZERO if cold else pull.move_toward(Vector3.ZERO, 0.6 * dt) * exp(-5.0 * dt)
 	pel += pull
