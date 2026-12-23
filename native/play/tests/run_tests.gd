@@ -179,7 +179,10 @@ func test_replay_same_process() -> void:
 	var a: PlayReplay = bot_record(TOY, 1, 0.8)[1]
 	var b: PlayReplay = bot_record(TOY, 2, 0.8)[1]
 	check(a.final_hash != b.final_hash, "two seeds gave the same hash")
-	a.inputs[PD.INPUT_STRIDE * 200] = -a.inputs[PD.INPUT_STRIDE * 200] + 5
+	# one second of reversed movement: a single tick can fall inside a dodge or a freeze, where movement input
+	# is rightly ignored, so one tick alone does not prove the hash is sensitive
+	for k in range(200, 260):
+		a.inputs[PD.INPUT_STRIDE * k] = -a.inputs[PD.INPUT_STRIDE * k] + 5
 	check(a.run(data, false) != a.final_hash, "changing an input did not change the hash")
 
 func test_reset_is_clean() -> void:

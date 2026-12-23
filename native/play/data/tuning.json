@@ -62,7 +62,7 @@
         "hitstop": 2, "recoil": 0.9, "trauma": 0.22, "push": 2.5, "flash": 1.6}
     },
     {
-      "id": "ram", "name": "Ram driver", "family": "punch",
+      "id": "driver", "name": "Ram driver", "family": "punch",
       "cool_delay": 40, "cool_rate": 0.009, "overheat_lock": 130, "vent_ticks": 50, "switch_ticks": 14,
       "primary": {"interval": 34, "charge": 0, "damage": 62.0, "pen": 3, "speed": 110.0, "range": 34.0, "radius": 0.1, "pierce": 1, "pellets": 1, "fan": 0.0,
         "spread": 0.004, "bloom": 0.03, "bloom_max": 0.06, "heat": 0.2, "knock": 45.0, "limb_mult": 1.0, "core_mult": 1.0, "shock": 0.0,

@@ -136,7 +136,7 @@ func load_all(tuning_path: String = "res://play/data/tuning.json", roster_path: 
 			continue
 		var e: Dictionary = roster[k]
 		var body := read_json(e["data"])
-		var mach: Dictionary = read_json(e["machine"]) if e.has("machine") else {}
+		var mach: Dictionary = read_json(e["play"]) if e.has("play") else (read_json(e["machine"]) if e.has("machine") else {})
 		var d := _machine(body, mach)
 		machines[StringName(k)] = d
 	if not machines.has(&"fitter"):
@@ -164,7 +164,38 @@ func _weapon(d: Dictionary) -> WeaponDef:
 	w.primary = _mode(d["primary"]); w.alt = _mode(d["alt"])
 	return w
 
-func _machine(body: Dictionary, mach: Dictionary) -> MachineDef:
+## Play data wins on play: the body file carries the maker's authored numbers, and this lane's file may
+## override any of them (body: mass, max_speed, turn_rate; parts: hp, armour, weak; actions: phase lengths,
+## reach, arc). Only the actions this lane lists become attacks; the rest of a body's actions are for show.
+func _apply_play(body_in: Dictionary, mach: Dictionary) -> Dictionary:
+	var body: Dictionary = body_in.duplicate(true)
+	var ob: Dictionary = mach.get("body", {})
+	for k: String in ob.keys():
+		body[k] = ob[k]
+	var op: Dictionary = mach.get("parts", {})
+	var parts: Dictionary = body.get("parts", {})
+	for pn: String in op.keys():
+		if parts.has(pn):
+			for k: String in (op[pn] as Dictionary).keys():
+				parts[pn][k] = op[pn][k]
+	if mach.has("actions"):
+		var out := {}
+		var bacts: Dictionary = body.get("actions", {})
+		var gacts: Dictionary = mach["actions"]
+		for an: String in gacts.keys():
+			var a: Dictionary = (bacts[an] as Dictionary).duplicate() if bacts.has(an) else {}
+			for k: String in ["windup_ticks", "active_ticks", "recover_ticks", "reach", "arc_deg"]:
+				if (gacts[an] as Dictionary).has(k):
+					a[k] = gacts[an][k]
+			if a.size() < 5:
+				push_error("action %s has no phase lengths in the body file or the play file" % an)
+				continue
+			out[an] = a
+		body["actions"] = out
+	return body
+
+func _machine(body_in: Dictionary, mach: Dictionary) -> MachineDef:
+	var body := _apply_play(body_in, mach)
 	var d := MachineDef.new()
 	d.id = StringName(body["id"])
 	d.radius = float(body["radius"]); d.height = float(body["height"]); d.mass = float(body["mass"])

@@ -1,5 +1,14 @@
 {
   "_about": "Which body shows each actor. Stand-ins under dev/ are replaced by the real bodies when they arrive; a shipping build may not point into dev/.",
-  "fitter": {"scene": "res://play/dev/bodies/standin_fitter.tscn", "data": "res://play/dev/bodies/fitter.body.json"},
-  "lasher": {"scene": "res://play/dev/bodies/standin_lasher.tscn", "data": "res://play/dev/bodies/lasher.body.json", "machine": "res://play/data/machines/lasher.machine.json"}
+  "fitter": {
+    "scene": "res://play/dev/bodies/standin_fitter.tscn",
+    "data": "res://play/dev/bodies/fitter.body.json",
+    "play": "res://play/data/fitter.play.json"
+  },
+  "lasher": {
+    "scene": "res://play/dev/bodies/standin_lasher.tscn",
+    "data": "res://play/dev/bodies/lasher.body.json",
+    "machine": "res://play/data/machines/lasher.machine.json",
+    "play": "res://play/data/machines/lasher.machine.json"
+  }
 }

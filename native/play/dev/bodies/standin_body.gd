@@ -104,7 +104,7 @@ func _ready() -> void:
 		gm.position = Vector3(0, 0, 0.3)
 		gun.add_child(gm)
 	else:
-		head = part_nodes.get("head_pitch", null)
+		head = part_nodes.get("head", null)
 		if head:
 			var eye := MeshInstance3D.new()
 			var eb := BoxMesh.new(); eb.size = Vector3(0.3, 0.1, 0.12); eye.mesh = eb
@@ -236,7 +236,7 @@ func present(state: Dictionary, events: Array, delta: float) -> void:
 			elif pn.begins_with("arm") and action != &"idle" and actions.has(String(action)):
 				# the tool this action uses rears back, then drives out
 				var uses_left := action == &"slam"
-				if (pn == "arm_l_tool") == uses_left or action == &"ram":
+				if (pn == "arm_l") == uses_left or action == &"ram":
 					if phase == &"windup":
 						var w2 := _ease(at)
 						p.y += 0.55 * w2; p.z -= 0.5 * w2; rx = -0.7 * w2
@@ -279,7 +279,7 @@ func present(state: Dictionary, events: Array, delta: float) -> void:
 		gun.rotation.x = -pitch_a * aw
 		gun.position.z = 0.1 - kick * 0.12
 	elif head != null and head.visible and alive:
-		var l2: Vector3 = to_local(aim) - (part_rest["head_pitch"] as Vector3)
+		var l2: Vector3 = to_local(aim) - (part_rest["head"] as Vector3)
 		head.rotation.y = atan2(l2.x, l2.z) * aw
 	# ---- debris
 	for pn2: String in debris.keys():
