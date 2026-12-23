@@ -132,6 +132,8 @@ static func build(name: String) -> Array:
 		"dirs_walk": return run(dirs(1.5))
 		"dirs_jog": return run(dirs(3.2))
 		"dirs_sprint": return run(dirs(5.2))
+		"dirs_max": return run(dirs(6.6))       # the play data's top speed
+		"dirs_over": return run(dirs(9.9))      # one and a half times that: the contract's upper bound for feet
 		"starts_stops":
 			var c := [{"dur": 0.4, "aim": 0.0}]
 			for s in [0.6, 1.5, 3.2, 5.2]:
