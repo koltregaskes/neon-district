@@ -158,6 +158,86 @@ def deck_4x4():
     hs.part("deck", P, bevel=0.01)
 
 @module
+def road_4x4():
+    P = [hs.box((4, 4, 0.3), (0, 0, -0.16), material="asphalt")]
+    hs.part("road", P, bevel=0.01)
+
+@module
+def deck_plate_4():
+    """Deck slab with inset steel access plates and lifting rings."""
+    P = [hs.box((4, 4, 0.3), (0, 0, -0.15), material="deck")]
+    hs.groove(P[0], (2.6, 1.7, 0.03), (0.2, 0.5, 0), material="concrete_dark")
+    for i in range(2):
+        pl = hs.box((1.27, 1.66, 0.025), (-0.45 + i * 1.3, 0.5, -0.012), material="chequer_plate")
+        P.append(pl)
+        P.append(hs.bolts(hs.grid(2, 3, 1.1, 1.5, (-0.45 + i * 1.3, 0.5, 0.0)), r=0.02, h=0.008))
+        P.append(hs.box((0.18, 0.04, 0.012), (-0.45 + i * 1.3, 0.5, 0.004), material="steel_bare"))
+    hs.groove(P[0], (0.9, 0.9, 0.03), (-1.2, -1.2, 0), material="concrete_dark")
+    P.append(hs.box((0.86, 0.86, 0.025), (-1.2, -1.2, -0.012), material="grate"))
+    hs.part("deck_plate", P, bevel=0.006)
+
+@module
+def kerb_4():
+    P = [hs.box((4, 0.3, 0.14), (0, 0, 0.07), material="concrete")]
+    for i in range(4):
+        hs.groove(P[0], (0.012, 0.4, 0.2), (-2 + i * 1.0, 0, 0.1), material="concrete_dark")
+    P.append(hs.box((4, 0.31, 0.03), (0, 0, 0.126), material="paint_yellow"))
+    hs.part("kerb", P, bevel=0.012)
+
+@module
+def pallet():
+    P = []
+    for y in (-0.5, 0, 0.5):
+        P.append(hs.box((1.2, 0.1, 0.09), (0, y, 0.045), material="concrete_panels"))
+    for i in range(7):
+        P.append(hs.box((0.1, 1.1, 0.022), (-0.55 + i * 0.183, 0, 0.101), material="concrete_panels"))
+    hs.part("pallet", P, bevel=0.003)
+
+@module
+def pallet_load():
+    """Pallet with shrink-wrapped stacked boxes and a strap."""
+    P = []
+    for y in (-0.5, 0, 0.5):
+        P.append(hs.box((1.2, 0.1, 0.09), (0, y, 0.045), material="concrete_panels"))
+    for i in range(7):
+        P.append(hs.box((0.1, 1.1, 0.022), (-0.55 + i * 0.183, 0, 0.101), material="concrete_panels"))
+    rnd = random.Random(8)
+    for l in range(3):
+        for i in range(2):
+            for j in range(2):
+                P.append(hs.box((0.56, 0.52, 0.36), (-0.29 + i * 0.58 + rnd.uniform(-0.01, 0.01), -0.27 + j * 0.54, 0.3 + l * 0.37), rot=(0, 0, rnd.uniform(-2, 2)), material=rnd.choice(["paint_white", "paint_grey", "paint_olive", "paint_blue"])))
+    for x in (-0.3, 0.3):
+        P.append(hs.box((0.04, 1.12, 1.14), (x, 0, 0.68), material="plastic_dark"))
+    hs.part("pallet_load", P, bevel=0.006)
+
+@module
+def cone():
+    P = [hs.lathe([(0, 0.0), (0.2, 0.0), (0.2, 0.03), (0.13, 0.05), (0.035, 0.7), (0, 0.71)], segs=16, material="paint_orange"),
+         hs.lathe([(0.108, 0.25), (0.112, 0.25), (0.082, 0.42), (0.078, 0.42)], segs=16, material="paint_white")]
+    hs.part("cone", P, bevel=0.002)
+
+@module
+def cable_reel():
+    P = [hs.cyl(0.9, 0.08, (0, -0.45, 0.9), (90, 0, 0), segs=28, material="concrete_panels"), hs.cyl(0.9, 0.08, (0, 0.45, 0.9), (90, 0, 0), segs=28, material="concrete_panels"),
+         hs.cyl(0.55, 0.84, (0, 0, 0.9), (90, 0, 0), segs=24, material="rubber_black"), hs.cyl(0.1, 1.1, (0, 0, 0.9), (90, 0, 0), segs=10, material="steel_bare")]
+    for i in range(12):
+        P.append(hs.lathe([(0.55 + 0.03, -0.035), (0.55 + 0.062, 0), (0.55 + 0.03, 0.035)], (0, -0.38 + i * 0.069, 0.9), (90, 0, 0), segs=24, material="rubber_black"))
+    for sy in (-1, 1):
+        P.append(hs.bolts([(math.cos(a) * 0.3, sy * 0.49, 0.9 + math.sin(a) * 0.3) for a in [i * math.pi / 3 for i in range(6)]], r=0.03, h=0.02, normal=(0, sy, 0)))
+    P.append(hs.prism([(0, 0), (0.3, 0), (0, 0.18)], 0.9, (0.75, 0, 0.0), material="concrete_panels"))
+    P.append(hs.prism([(0, 0), (0, 0.18), (-0.3, 0)], 0.9, (-0.75, 0, 0.0), material="concrete_panels"))
+    hs.part("reel", P, bevel=0.004)
+
+@module
+def flood_tower():
+    """Yard floodlight tower, 22 m, with a bank of lamps."""
+    P = [hs.cyl(0.35, 22, (0, 0, 11), segs=16, r2=0.2, material="steel_dark"), hs.box((1.2, 1.2, 0.4), (0, 0, 0.2), material="concrete"),
+         hs.box((3.2, 0.4, 2.2), (0, 0, 22.4), material="steel_dark"), hs.cyl(0.9, 0.06, (0, 0, 20.6), segs=20, material="grate")]
+    body = hs.part("tower", P, bevel=0.01)
+    L = [hs.box((0.6, 0.05, 0.5), (-1.1 + i * 0.73, -0.22, 21.8 + j * 0.65), material="emit_white") for i in range(4) for j in range(3)]
+    hs.part("tower_lamps", L, bevel=0.004, parent=body)
+
+@module
 def deck_drain_4():
     P = [hs.box((4, 4, 0.3), (0, 0, -0.15), material="deck")]
     hs.groove(P[0], (4.2, 0.34, 0.12), (0, 0, 0), material="concrete_dark")

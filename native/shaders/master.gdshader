@@ -119,15 +119,18 @@ void fragment() {
 	float streak = texture(noise_tex, vec2(wpos.x * 2.3 + wpos.z * 2.1, wpos.y * 0.18 + TIME * 0.05)).b;
 	float wetmask = wet * mix(0.35 + 0.65 * smoothstep(0.35, 0.7, streak), 1.0, up);
 	alb *= mix(1.0, 0.55, wetmask * (1.0 - metal) * smoothstep(0.2, 0.9, rough));
-	rough = mix(rough, rough * 0.32 + 0.03, wetmask);
+	rough = mix(rough, rough * 0.38 + 0.09, wetmask);
+	// a water film fills the micro relief, so wet flats lose most of their fine normal detail
+	vec3 gn = normalize(wnrm);
+	nw = normalize(mix(nw, gn, wetmask * up * 0.7));
 	if (puddles > 0.0 && up > 0.85) {
 		float pn = texture(noise_tex, wpos.xz * 0.045).r * 0.65 + texture(noise_tex, wpos.xz * 0.17 + 0.3).g * 0.35;
 		float pm = smoothstep(1.0 - puddles * 0.62, 1.0 - puddles * 0.62 + 0.07, pn + (0.5 - luma) * 0.08) * wet * smoothstep(0.85, 0.97, up);
 		vec2 rp = ripples(wpos.xz, TIME) * g_rain * 0.035;
 		vec3 pnrm = normalize(vec3(rp.x, 1.0, rp.y));
 		nw = normalize(mix(nw, pnrm, pm));
-		alb *= mix(1.0, 0.35, pm);
-		rough = mix(rough, 0.015, pm);
+		alb *= mix(1.0, 0.68, pm);
+		rough = mix(rough, 0.03, pm);
 		metal = mix(metal, 0.0, pm);
 		ao = mix(ao, 1.0, pm);
 	}

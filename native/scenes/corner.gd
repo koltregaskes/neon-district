@@ -63,9 +63,9 @@ func signboard(n: String, pos: Vector3, yaw: float, light := 1.0) -> Node3D:
 	c = c.lerp(Color.from_hsv(c.h, minf(1.0, c.s * 1.5), 1.0), 0.7)
 	var fwd := Vector3(sin(deg_to_rad(yaw)), 0, cos(deg_to_rad(yaw)))
 	var area: float = float(info["w"]) * float(info["h"])
-	var l := spot(pos + fwd * 0.35, pos + fwd * 6.0 + Vector3(0, -3.5, 0), c, (2.2 + area * 0.9) * light, 16.0, 70.0, false, 0.8)
+	var l := spot(pos + fwd * 0.35, pos + fwd * 6.0 + Vector3(0, -3.5, 0), c, (4.0 + area * 1.6) * light, 20.0, 75.0, false, 1.6)
 	l.spot_attenuation = 1.2
-	omni(pos + fwd * 0.6, c, 0.9 * light, 5.0, false, 0.4)
+	omni(pos + fwd * 0.6, c, 1.6 * light, 7.0, false, 0.8)
 	return s
 
 func _ready() -> void:
@@ -77,6 +77,7 @@ func _ready() -> void:
 	_plaza()
 	_lower_level()
 	_overhead()
+	_key_lights()
 	_skyline()
 	_rain()
 	_actors()
@@ -97,10 +98,25 @@ func _environment() -> void:
 	env.background_color = Color(0.012, 0.016, 0.026)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.16, 0.22, 0.34)
-	env.ambient_light_energy = 0.35
+	env.ambient_light_energy = 0.7
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_BG
+	if not Capture.args.has("nosky"):
+		# overcast night sky lit from below by the port: gives puddles something to mirror where SSR misses
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.42, 0.5, 0.56, 0.7, 1.0])
+		g.colors = PackedColorArray([Color(0.02, 0.03, 0.05), Color(0.05, 0.07, 0.11), Color(0.5, 0.3, 0.14), Color(0.2, 0.22, 0.3), Color(0.07, 0.1, 0.16), Color(0.03, 0.04, 0.07)])
+		var gt := GradientTexture2D.new()
+		gt.gradient = g; gt.width = 64; gt.height = 256
+		gt.fill_from = Vector2(0, 1); gt.fill_to = Vector2(0, 0)
+		var pm := PanoramaSkyMaterial.new()
+		pm.panorama = gt; pm.energy_multiplier = 2.2
+		var sky := Sky.new()
+		sky.sky_material = pm; sky.radiance_size = Sky.RADIANCE_SIZE_128
+		sky.process_mode = Sky.PROCESS_MODE_QUALITY
+		env.sky = sky
+		env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.15
+	env.tonemap_exposure = 1.45
 	env.tonemap_white = 6.0
 	env.ssao_enabled = true
 	env.ssao_radius = 1.2
@@ -122,7 +138,7 @@ func _environment() -> void:
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	env.set_glow_level(1, 0.3); env.set_glow_level(2, 0.6); env.set_glow_level(3, 0.9); env.set_glow_level(4, 0.8); env.set_glow_level(5, 0.6); env.set_glow_level(6, 0.4)
 	env.volumetric_fog_enabled = true
-	env.volumetric_fog_density = 0.008
+	env.volumetric_fog_density = 0.010
 	env.volumetric_fog_albedo = Color(0.82, 0.88, 1.0)
 	env.volumetric_fog_emission = Color(0.02, 0.03, 0.05)
 	env.volumetric_fog_emission_energy = 0.6
@@ -161,10 +177,18 @@ func _deck() -> void:
 	for ix in range(-6, 4):
 		for iz in range(-2, 2):
 			var p := Vector3(ix * 4 + 2, 0, iz * 4 + 2)
-			kit("deck_drain_4" if iz == 0 and ix % 3 == 0 else "deck_4x4", p, 90 if (ix + iz) % 2 == 0 else 0)
+			var m := "deck_4x4"
+			if iz == -1 or iz == 0: m = "road_4x4"
+			elif (ix * 7 + iz * 3) % 5 == 0: m = "deck_plate_4"
+			elif ix % 3 == 0: m = "deck_drain_4"
+			kit(m, p, 90 if (ix + iz) % 2 == 0 and m != "deck_drain_4" else 0)
+		if ix < -1 or ix > 1:
+			kit("kerb_4", Vector3(ix * 4 + 2, 0, -4.0), 0)
+		kit("kerb_4", Vector3(ix * 4 + 2, 0, 4.0), 0)
 	for iz in range(-8, -2):
 		for ix in range(-1, 2):
-			kit("deck_drain_4" if ix == 0 and iz % 3 == 0 else "deck_4x4", Vector3(ix * 4 + 2, 0, iz * 4 + 2), 0)
+			kit("road_4x4" if ix >= 0 else ("deck_plate_4" if iz % 2 == 0 else "deck_4x4"), Vector3(ix * 4 + 2, 0, iz * 4 + 2), 0)
+		kit("kerb_4", Vector3(0.0, 0, iz * 4 + 2), 90)
 	# south and east edges with railings
 	for ix in range(-6, 4):
 		kit("deck_edge_4", Vector3(ix * 4 + 2, 0, 8), 180)
@@ -225,7 +249,9 @@ func _block_west() -> void:
 	for i in xs.size():
 		var x: float = xs[i]
 		var shop := kit("container_shop", Vector3(x, 0.02, -9.3), 0)
-		omni(Vector3(x, 2.1, -9.2), Color(1.0, 0.82, 0.6), 2.4, 7.0, i == 0, 1.2)
+		omni(Vector3(x, 2.1, -9.2), Color(1.0, 0.82, 0.6), 3.0, 7.0, false, 1.2)
+		spot(Vector3(x, 2.35, -7.6), Vector3(x, 0, -6.2), Color(1.0, 0.78, 0.5), 5.0, 8.0, 70.0, i != 2, 1.0)
+		spot(Vector3(x + 2.2, 0.3, -7.5), Vector3(x + 1.6, 9.0, -8.0), [Color(0.1, 0.9, 1.0), Color(1.0, 0.2, 0.6), Color(0.6, 0.3, 1.0)][i], 5.0, 14.0, 50.0, false, 1.2)
 		_stack(Vector3(x, 0.02, -9.3), 0, 4 if i != 1 else 5, 1)
 	# second row behind, taller, for depth
 	for i in 4:
@@ -271,7 +297,7 @@ func _plaza() -> void:
 	# lamp posts: warm white pools with shadows
 	for p in [Vector3(-16, 0, 6.6), Vector3(-2.5, 0, 6.6), Vector3(10.5, 0, 6.6), Vector3(7.0, 0, -18.0)]:
 		kit("light_pole", p, 0)
-		spot(p + Vector3(0, 6.7, 0), p + Vector3(0, 0, -1.2), Color(1.0, 0.9, 0.78), 7.0, 16.0, 62.0, true, 0.35)
+		spot(p + Vector3(0, 6.7, 0), p + Vector3(0, 0, -1.2), Color(1.0, 0.9, 0.78), 9.0, 18.0, 64.0, true, 0.6)
 	for x in [-3.6, 7.6]:
 		for z in [-8.6, -10.4]:
 			kit("bollard", Vector3(x, 0, z), 0)
@@ -296,10 +322,18 @@ func _plaza() -> void:
 		["korean_fire_extinguisher_01", Vector3(-9.8, 0, -6.9), 0.0], ["old_military_compressor", Vector3(13.4, 0, -4.0), -70.0], ["ladder_sectioned_01", Vector3(9.2, 0, -6.4), 0.0],
 		["water_manhole_cover", Vector3(-6.0, 0.005, 1.0), 0.0], ["water_manhole_cover", Vector3(5.0, 0.005, -14.0), 0.0], ["industrial_pastic_container", Vector3(14.2, 0, -1.2), 10.0],
 		["covered_car", Vector3(3.6, 0, -24.0), 4.0], ["steel_frame_shelves_01", Vector3(-22.9, 0, 5.4), 90.0], ["small_lpg_tank", Vector3(-19.0, 0, 5.6), 0.0],
+		["concrete_road_barrier", Vector3(-15.0, 0, 3.4), 4.0],
 		["lifebuoy", Vector3(15.9, 0.9, 5.0), -90.0], ["flood_lights", Vector3(13.0, 0, 6.6), 200.0],
 	]
 	for d in dress:
 		prop(d[0], d[1], d[2])
+	kit("pallet_load", Vector3(-7.6, 0, 5.6), 8); kit("pallet_load", Vector3(-6.2, 0, 5.9), -4); kit("pallet", Vector3(-9.2, 0, 5.8), 20)
+	kit("pallet_load", Vector3(11.8, 0, 1.6), 30); kit("pallet", Vector3(12.9, 0.0, 0.2), -12); kit("pallet", Vector3(12.9, 0.13, 0.25), 6)
+	kit("cable_reel", Vector3(-18.6, 0, -5.6), 20); kit("cable_reel", Vector3(8.9, 0, 3.0), 75)
+	for c in [Vector3(-2.4, 0, 3.9), Vector3(-0.9, 0, 4.4), Vector3(0.9, 0, 4.2), Vector3(5.3, 0, -3.6), Vector3(-12.2, 0, -3.6)]:
+		kit("cone", c, rng.randf() * 360.0)
+	kit("container_rust", Vector3(-17.5, 0, 5.4), 4)
+	kit("container_teal", Vector3(-17.3, 2.59, 5.5), 2)
 	spot(Vector3(13.0, 1.9, 6.4), Vector3(6.0, 0.0, 1.0), Color(0.75, 0.9, 1.0), 12.0, 18.0, 40.0, true, 3.0)
 
 func _lower_level() -> void:
@@ -352,6 +386,26 @@ func _overhead() -> void:
 	signboard("quay9", Vector3(2.0, 9.6, -6.4), 0, 0.8)
 	kit("billboard_frame", Vector3(-12.5, 12.98, -12.0), 0)
 
+func _key_lights() -> void:
+	# yard floodlight towers behind the blocks: back light that rakes the wet deck and cuts shafts through the rain
+	kit("flood_tower", Vector3(-30.0, 0, -22.0), 50)
+	var k := spot(Vector3(-29.5, 22.0, -21.5), Vector3(-2.0, 0, -1.0), Color(0.72, 0.85, 1.0), 60.0, 80.0, 24.0, true, 0.9)
+	k.shadow_blur = 2.0
+	kit("flood_tower", Vector3(22.0, 0, -36.0), -30)
+	spot(Vector3(21.7, 22.0, -35.6), Vector3(3.0, 0, -12.0), Color(1.0, 0.82, 0.62), 45.0, 70.0, 22.0, true, 0.9)
+	var rp := ReflectionProbe.new()
+	rp.size = Vector3(46, 24, 30)
+	rp.position = Vector3(-4, 6, -2)
+	rp.origin_offset = Vector3(0, -4.2, 2)
+	rp.box_projection = true
+	rp.interior = false
+	rp.update_mode = ReflectionProbe.UPDATE_ONCE
+	rp.intensity = 1.0
+	rp.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+	rp.max_distance = 120.0
+	# The probe corrupts frames on the software Vulkan device used for captures, so it is opt-in until checked on a GPU.
+	if Capture.args.has("probe"): add_child(rp)
+
 func _skyline() -> void:
 	kit("crane_gantry", Vector3(-60.0, -9.0, -110.0), 35)
 	kit("crane_gantry", Vector3(30.0, -9.0, -150.0), 80)
@@ -366,7 +420,7 @@ func _skyline() -> void:
 
 func _rain() -> void:
 	var p := GPUParticles3D.new()
-	p.amount = 16000
+	p.amount = 42000
 	p.lifetime = 1.1
 	p.preprocess = 2.0
 	p.visibility_aabb = AABB(Vector3(-40, -15, -40), Vector3(80, 45, 80))
@@ -378,13 +432,15 @@ func _rain() -> void:
 	pm.initial_velocity_min = 19.0
 	pm.initial_velocity_max = 24.0
 	pm.gravity = Vector3(0, -9.8, 0)
+	pm.scale_min = 0.4
+	pm.scale_max = 1.3
 	p.process_material = pm
 	var q := QuadMesh.new()
-	q.size = Vector2(0.007, 0.34)
+	q.size = Vector2(0.007, 0.3)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(0.8, 0.88, 1.0, 0.3)
+	m.albedo_color = Color(0.8, 0.88, 1.0, 0.10)
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.billboard_keep_scale = true
 	m.vertex_color_use_as_albedo = false
@@ -395,6 +451,34 @@ func _rain() -> void:
 	p.fixed_fps = 60
 	add_child(p)
 	actors["rain"] = p
+	# splashes: short-lived specks kicked up off the deck
+	var sp := GPUParticles3D.new()
+	sp.amount = 1600
+	sp.lifetime = 0.22
+	sp.preprocess = 1.0
+	sp.visibility_aabb = AABB(Vector3(-30, -1, -30), Vector3(60, 3, 60))
+	var sm := ParticleProcessMaterial.new()
+	sm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	sm.emission_box_extents = Vector3(24, 0.0, 14)
+	sm.direction = Vector3(0, 1, 0)
+	sm.spread = 55.0
+	sm.initial_velocity_min = 0.6
+	sm.initial_velocity_max = 1.6
+	sm.gravity = Vector3(0, -9.8, 0)
+	sm.scale_min = 0.5; sm.scale_max = 1.4
+	sp.process_material = sm
+	var sq := QuadMesh.new()
+	sq.size = Vector2(0.035, 0.035)
+	var smat := StandardMaterial3D.new()
+	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smat.albedo_color = Color(0.85, 0.92, 1.0, 0.22)
+	smat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	sq.material = smat
+	sp.draw_pass_1 = sq
+	sp.position = Vector3(-4, 0.04, -1)
+	sp.fixed_fps = 60
+	add_child(sp)
 
 func _actors() -> void:
 	if ResourceLoader.exists(GEN % "char_lasher"):
@@ -415,11 +499,11 @@ func _camera() -> void:
 	cam.attributes = attrs
 
 const SHOTS := {
-	"establish": {"target": Vector3(-5.0, 1.5, -4.5), "yaw": 32.0, "pitch": 41.0, "dist": 48.0, "fov": 27.0},
+	"establish": {"target": Vector3(-5.0, 1.5, -3.5), "yaw": 32.0, "pitch": 42.0, "dist": 42.0, "fov": 27.0},
 	"duel": {"target": Vector3(-0.4, 1.0, -0.2), "yaw": 30.0, "pitch": 36.0, "dist": 22.0, "fov": 24.0},
-	"shops": {"target": Vector3(-12.0, 2.2, -7.0), "yaw": 62.0, "pitch": 14.0, "dist": 19.0, "fov": 30.0},
+	"shops": {"target": Vector3(-12.0, 2.2, -7.0), "yaw": 62.0, "pitch": 14.0, "dist": 19.0, "fov": 30.0, "fog": 0.45},
 	"edge": {"target": Vector3(2.0, -3.0, 10.0), "yaw": -32.0, "pitch": 40.0, "dist": 34.0, "fov": 30.0},
-	"street": {"target": Vector3(2.0, 3.0, -16.0), "yaw": 8.0, "pitch": 18.0, "dist": 30.0, "fov": 32.0},
+	"street": {"target": Vector3(2.0, 3.0, -16.0), "yaw": 8.0, "pitch": 18.0, "dist": 30.0, "fov": 32.0, "fog": 0.4},
 }
 
 func get_shots() -> Dictionary:
@@ -440,6 +524,7 @@ func _place_cam(target: Vector3, yaw: float, pitch: float, dist: float, fov: flo
 func apply_shot(n: String) -> void:
 	var s: Dictionary = SHOTS[n]
 	_place_cam(s["target"], s["yaw"], s["pitch"], s["dist"], s["fov"])
+	env.volumetric_fog_density = 0.010 * float(s.get("fog", 1.0))
 
 func clip_tick(_n: String, f: int) -> void:
 	var t := f / 600.0
