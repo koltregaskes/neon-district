@@ -579,8 +579,11 @@ func _gait(delta: float, cont: bool, v_loc: Vector3, act: Dictionary) -> void:
 						L.swing = true; L.sw_t = 0.0; L.done = true; L.sw_y0 = 0.0
 						# a swing is never so hurried that the foot is thrown: its time grows with the ground it must cover
 						var d_est: float = el + stride * 0.5 + plan * 0.3
-						var d_min: float = clampf(sqrt(5.77 * d_est / 80.0), 0.25, 0.4)
-						L.sw_dur = maxf(d_min, (swing_frac - phi) * T) if window else maxf(d_min, minf(swing_frac * T * 0.8, 0.4))
+						# ...but never longer than its turn in the cycle, and a late foot makes up a little time, so that
+						# lateness dies away instead of being handed from pair to pair
+						var sched: float = swing_frac * T
+						var d_min: float = maxf(0.25, minf(sqrt(5.77 * d_est / 80.0), sched * 0.85))
+						L.sw_dur = maxf(d_min, (swing_frac - phi) * T) if window else maxf(d_min, minf(sched * 0.8, 0.4))
 						L.sw_from = L.plant; L.sw_from_yaw = L.plant_yaw
 						L.sw_to = L.plant; L.sw_to_yaw = L.plant_yaw
 			if L.swing:
