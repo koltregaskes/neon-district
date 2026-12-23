@@ -133,7 +133,7 @@ func present(state: Dictionary, events: Array, delta: float) -> void:
 	for e: Dictionary in events:
 		match String(e["type"]):
 			"hit":
-				part_flash[e["part"]] = 0.09
+				part_flash[e["part"]] = 2.0      # counted in drawn frames, so a freeze cannot hold a part white
 				spark.emit(e["pos"], e["dir"])
 			"detach":
 				_detach(e["part"], e["dir"], e["force"])
@@ -141,7 +141,7 @@ func present(state: Dictionary, events: Array, delta: float) -> void:
 				kick = 1.0
 			"die":
 				for pn: String in part_nodes.keys():
-					part_flash[pn] = 0.06
+					part_flash[pn] = 2.0
 					# whatever is still bolted on, apart from the chassis, is thrown clear
 					if not is_player and pn != "body" and parts.has(pn) and parts[pn]["attached"] and not debris_live(pn):
 						_detach(pn, e["dir"], float(e["force"]) + 0.6)
@@ -256,7 +256,7 @@ func present(state: Dictionary, events: Array, delta: float) -> void:
 		if not alive:
 			col = col.darkened(0.55)
 		if fl > 0.0:
-			part_flash[pn] = fl - delta
+			part_flash[pn] = fl - 1.0
 			m.albedo_color = Color(1, 1, 1)
 			m.emission = Color(1, 1, 1)
 			m.emission_energy_multiplier = 1.4

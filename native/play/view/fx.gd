@@ -192,7 +192,7 @@ func on_event(type: int, actor: int, part: int, pos: Vector3, dir: Vector3, f: f
 		PD.EV_FIRE:
 			var col := weapon_col[(i >> 1) % 3]
 			flash(pos + dir * 0.25, 0.35 + f * 0.25, 0.05, col)
-			light(pos + dir * 0.3 + Vector3(0, 0.3, 0), col, 2.5 + f * 2.5, 0.07, 7.0 + f * 2.0)
+			light(pos + dir * 0.3 + Vector3(0, 0.3, 0), col, 2.0 + f * 2.0, 0.05, 3.5 + f)
 			sparks(pos + dir * 0.2, dir, 2 + int(f * 2.0), 9.0, col, 0.35)
 			if (i >> 1) != 2:
 				casing(pos - dir * 0.35, Vector3(dir.z, 0, -dir.x))
@@ -202,17 +202,18 @@ func on_event(type: int, actor: int, part: int, pos: Vector3, dir: Vector3, f: f
 				flash(pos, 0.22, 0.05, Color(0.75, 0.8, 0.9))
 				sparks(pos, -dir, 3, 7.0, Color(0.7, 0.75, 0.85), 1.4)
 			else:
-				flash(pos, 0.4 + minf(f, 60.0) * 0.012, 0.07, Color(1.0, 0.85, 0.5))
+				flash(pos, 0.22 + minf(f, 60.0) * 0.005, 0.034, Color(1.0, 0.85, 0.5))
 				sparks(pos, -dir * 0.6, 5 + int(minf(f, 60.0) * 0.15), 8.0, Color(1.0, 0.7, 0.25))
 		PD.EV_BREAK:
-			flash(pos, 0.8, 0.05, Color(1.0, 0.95, 0.85))
-			light(pos, Color(1.0, 0.8, 0.5), 8.0, 0.16, 11.0)
+			# white for two frames and no bigger than the part; the light stays local to the hit
+			flash(pos, 0.42, 0.034, Color(1.0, 0.95, 0.85))
+			light(pos, Color(1.0, 0.8, 0.5), 5.0, 0.08, 4.0)
 			sparks(pos, Vector3.UP * 0.6 + dir * 0.6, 28, 11.0, Color(1.0, 0.75, 0.3), 1.2)
 			ring(pos, 2.6, 0.22, Color(1.0, 0.8, 0.5))
 		PD.EV_DIE:
 			if actor >= 0:
-				flash(pos + Vector3(0, 1.1, 0), 1.3, 0.05, Color(1.0, 0.9, 0.75))
-				light(pos + Vector3(0, 1.5, 0), Color(1.0, 0.7, 0.4), 10.0, 0.25, 14.0)
+				flash(pos + Vector3(0, 1.1, 0), 0.8, 0.034, Color(1.0, 0.9, 0.75))
+				light(pos + Vector3(0, 1.5, 0), Color(1.0, 0.7, 0.4), 6.0, 0.12, 6.0)
 				sparks(pos + Vector3(0, 1.0, 0), Vector3.UP, 46, 12.0, Color(1.0, 0.65, 0.2), 1.6)
 				ring(pos, 4.0, 0.3, Color(1.0, 0.7, 0.4))
 		PD.EV_WORLD_HIT:
@@ -228,7 +229,7 @@ func on_event(type: int, actor: int, part: int, pos: Vector3, dir: Vector3, f: f
 			# two bright frames at the heart, then light, rings and sparks carry it: no growing ball
 			flash(pos, f * 0.42, 0.05, Color(1, 1, 1))
 			flash(pos, f * 0.25, 0.12, Color(1.0, 0.8, 0.45))
-			light(pos + Vector3(0, 1.0, 0), Color(1.0, 0.7, 0.35), 16.0, 0.4, f * 4.0)
+			light(pos + Vector3(0, 1.0, 0), Color(1.0, 0.7, 0.35), 10.0, 0.2, f * 1.8)
 			sparks(pos, Vector3.UP, 140, 17.0, Color(1.0, 0.6, 0.15), 2.0)
 			ring(pos, f * 2.0, 0.35, Color(1.0, 0.6, 0.25))
 			ring(pos, f * 1.2, 0.5, Color(1.0, 0.85, 0.6))
