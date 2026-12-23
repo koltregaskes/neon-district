@@ -8,7 +8,7 @@
  "turn_rate": 1.1,
  "degraded": {
   "leg_lost": {
-   "max_speed": 0.5,
+   "max_speed": 0.35,
    "turn_rate": 0.45
   }
  },

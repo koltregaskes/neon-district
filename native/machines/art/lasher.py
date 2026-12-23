@@ -605,7 +605,7 @@ dmg["pack"] = {"hits": 5, "radius": 0.10, "depth": 0.025}
 LEGSHAPE = lambda g: {"hp": 140, "armour": 0.35, "weak": False, "shape": "capsule", "shape_from": [g + "_lower", g + "_foot"]}
 BODY = {
     "radius": 1.25, "height": 1.95, "mass": 900.0, "max_speed": 2.4, "turn_rate": 1.1,
-    "degraded": {"leg_lost": {"max_speed": 0.5, "turn_rate": 0.45}},
+    "degraded": {"leg_lost": {"max_speed": 0.35, "turn_rate": 0.45}},
     "parts": {
         "body": {"hp": 420, "armour": 0.6, "weak": False},
         "pack": {"hp": 110, "armour": 0.15, "weak": True},
