@@ -132,7 +132,7 @@ static func build(name: String, body_json: Dictionary, seed_value := 7) -> YardS
 			s.go(1.0, F * vmax * 0.4).hit("body", Vector3(0.6, 0, -0.8), 2200.0).act("stagger").go(1.5).hit("body", Vector3(-1, 0, 0), 3000.0).act("stagger").go(2.5)
 		"gate":
 			# walk, turn, strike, lose a leg and carry on, collapse: ten seconds
-			s.go(0.3).go(1.9, F * vmax * 0.55).go(1.4, F * vmax * 0.3, 1.5)
+			s.go(0.3).go(1.9, F * vmax * 0.55).go(1.4, F * vmax * 0.3, minf(1.5, float(body_json["turn_rate"])))
 			s.hostile(true, "ahead").go(0.5)
 			s.act(actions[0])
 			s.hit("leg_fr", Vector3(-0.7, 0, -0.7), 1800.0, 0.25).go(0.35, F * 0.2)
