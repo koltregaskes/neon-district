@@ -53,3 +53,9 @@ and a cost of 240 microseconds. The current run is in `evidence/` with each chec
 - Start-up and shut-down are tested as the first and last thing a machine does, not from or into a stand.
 - Not yet tested: speeds above the authored figures (the shared contract asks for no foot slide up to one
   and a half times authored top speed). The part-acceleration bound is a statement about authored speeds.
+- A new sequence, `show`, runs every action once back to back (walk, turn, slam, lance, charge, stagger, shut down).
+- The charge is tested with a fight-style lunge: the machine is moved at the lunge speed in its data file for the
+  active ticks only, with no acceleration either side.
+- Turning while walking is tested inside a combined envelope: the turn rate available falls in proportion to forward
+  speed (at 0.3 of top speed, 0.7 of the turn rate). Full turn rate at speed is outside what the walk can do cleanly
+  and is not yet tested or declared in the data file.

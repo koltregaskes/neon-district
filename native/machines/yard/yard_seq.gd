@@ -104,7 +104,7 @@ func rest(secs: float) -> YardSeq:
 # ------------------------------------------------------------------ the catalogue
 
 static func names_for(body_json: Dictionary) -> Array:
-	var out := ["idle", "walk_slow", "walk_mid", "walk_fast", "turn_place", "arc", "start_stop", "strafe", "reverse", "aim_track", "stagger", "gate"]
+	var out := ["idle", "walk_slow", "walk_mid", "walk_fast", "turn_place", "arc", "start_stop", "strafe", "reverse", "aim_track", "stagger", "gate", "show"]
 	for a in body_json["actions"].keys():
 		if a != "stagger": out.append("act_" + a)
 	for g in body_json["parts"].keys():
@@ -136,6 +136,11 @@ static func build(name: String, body_json: Dictionary, seed_value := 7) -> YardS
 			s.go(1.0).hostile(true, "orbit").go(9.0, F * vmax * 0.3).hostile(true, "sweep").go(5.0).hostile(false).go(2.0)
 		"stagger":
 			s.go(1.0, F * vmax * 0.4).hit("body", Vector3(0.6, 0, -0.8), 2200.0).act("stagger").go(1.5).hit("body", Vector3(-1, 0, 0), 3000.0).act("stagger").go(2.5)
+		"show":
+			# every action once, for a ten-second clip: walk, turn, slam, lance, charge, stagger, shut down
+			s.go(0.2).go(1.0, F * vmax * 0.6).go(0.9, F * vmax * 0.3, float(body_json["turn_rate"]) * 0.7)
+			s.hostile(true, "ahead").go(0.9)
+			s.act("slam").act("lance").act("ram").act("stagger").go(0.3).act("shutdown")
 		"gate":
 			# walk, turn, strike, lose a leg and carry on, collapse: ten seconds
 			s.go(0.3).go(1.9, F * vmax * 0.55).go(1.4, F * vmax * 0.3, minf(1.5, float(body_json["turn_rate"])))

@@ -174,7 +174,7 @@ func _slam(tk: float, time: float) -> Dictionary:
 	var jr: Vector4 = (KR["guard"] as Vector4).lerp(KR["slam_up"], rear).lerp(KR["slam_dn"], ka)
 	o["arms"] = {"w": sm(0.0, 16.0, tk) * (1.0 - sm(84.0, 126.0, tk)), "l": jl, "r": jr}
 	if tk < 60.0:
-		var up := Vector3(1.25, 0.42, 1.25); var dn := Vector3(1.20, 0.0, 1.50)
+		var up := Vector3(1.17, 0.40, 1.22); var dn := Vector3(1.20, 0.0, 1.50)
 		var p := up.lerp(dn, fall)
 		var w := sm(6.0, 40.0, tk)
 		var land := tk >= 58.0
