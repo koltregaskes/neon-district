@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://play/dev/bodies/standin_body.gd" id="1"]
+
+[node name="Standin_lasher" type="Node3D"]
+script = ExtResource("1")
+data_path = "res://play/dev/bodies/lasher.body.json"

@@ -1,0 +1,3 @@
+b9bddeefb9071d273dfda8bb772dfb5b886f7b497552be12bad6de3e9917b50e  windows/Slackwater.exe
+f13787a426f71b450b6ff2fb768d0c02834ce08d46cf55a70281923e3c643d88  linux/Slackwater.x86_64
+4.8.stable.official.6b1d9928d

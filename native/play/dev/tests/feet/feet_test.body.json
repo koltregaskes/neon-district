@@ -1,0 +1,65 @@
+{
+  "_about": "Test body for the foot slide check. Not a game body.",
+  "id": "feet_test",
+  "radius": 0.4,
+  "height": 1.8,
+  "mass": 80,
+  "max_speed": 4.0,
+  "turn_rate": 6.0,
+  "parts": {
+    "torso": {
+      "hp": 100,
+      "armour": 0,
+      "weak": false,
+      "shape": {
+        "type": "capsule",
+        "size": [
+          0.36,
+          1.8
+        ],
+        "offset": [
+          0,
+          0.9,
+          0
+        ]
+      }
+    }
+  },
+  "actions": {
+    "spawn": {
+      "windup_ticks": 0,
+      "active_ticks": 30,
+      "recover_ticks": 0,
+      "reach": 0,
+      "arc_deg": 0
+    },
+    "stagger": {
+      "windup_ticks": 0,
+      "active_ticks": 30,
+      "recover_ticks": 0,
+      "reach": 0,
+      "arc_deg": 0
+    },
+    "shutdown": {
+      "windup_ticks": 0,
+      "active_ticks": 30,
+      "recover_ticks": 0,
+      "reach": 0,
+      "arc_deg": 0
+    }
+  },
+  "sockets": [
+    "sole_l",
+    "sole_r"
+  ],
+  "feet": [
+    "sole_l",
+    "sole_r"
+  ],
+  "gaits": {
+    "walk": {
+      "max_speed": 4.0,
+      "turn_rate": 6.0
+    }
+  }
+}

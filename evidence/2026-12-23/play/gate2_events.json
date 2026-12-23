@@ -1,0 +1,239 @@
+{
+ "bus_counts": {
+  "break_cool": 11,
+  "die": 2,
+  "dodge": 2,
+  "fire": 57,
+  "footfall": 20,
+  "hit": 78,
+  "part_break": 11,
+  "spark": 163,
+  "spawn": 3,
+  "stagger": 9,
+  "strike": 3,
+  "telegraph": 5,
+  "wave": 3,
+  "world_hit": 9
+ },
+ "events": [
+  {
+   "actor": 0,
+   "event": "telegraph",
+   "frame": 135,
+   "part": "arm_r",
+   "tick": 136
+  },
+  {
+   "actor": -1,
+   "event": "dodge",
+   "frame": 165,
+   "part": "",
+   "tick": 166
+  },
+  {
+   "actor": 0,
+   "event": "strike",
+   "frame": 171,
+   "part": "arm_r",
+   "tick": 172
+  },
+  {
+   "actor": 0,
+   "event": "telegraph",
+   "frame": 275,
+   "part": "arm_r",
+   "tick": 276
+  },
+  {
+   "actor": 0,
+   "event": "part_break",
+   "frame": 301,
+   "part": "arm_r",
+   "tick": 302
+  },
+  {
+   "actor": 0,
+   "event": "part_break",
+   "frame": 387,
+   "part": "arm_l",
+   "tick": 388
+  },
+  {
+   "actor": 0,
+   "event": "telegraph",
+   "frame": 421,
+   "part": "",
+   "tick": 422
+  },
+  {
+   "actor": 0,
+   "event": "part_break",
+   "frame": 426,
+   "part": "leg_rr",
+   "tick": 427
+  },
+  {
+   "actor": 0,
+   "event": "part_break",
+   "frame": 448,
+   "part": "leg_fr",
+   "tick": 449
+  },
+  {
+   "actor": 0,
+   "event": "part_break",
+   "frame": 474,
+   "part": "head",
+   "tick": 475
+  },
+  {
+   "actor": 0,
+   "event": "die",
+   "frame": 474,
+   "part": "",
+   "tick": 475
+  },
+  {
+   "actor": 1,
+   "event": "telegraph",
+   "frame": 597,
+   "part": "arm_r",
+   "tick": 598
+  },
+  {
+   "actor": 1,
+   "event": "part_break",
+   "frame": 626,
+   "part": "arm_l",
+   "tick": 627
+  },
+  {
+   "actor": -1,
+   "event": "dodge",
+   "frame": 630,
+   "part": "",
+   "tick": 631
+  },
+  {
+   "actor": 1,
+   "event": "strike",
+   "frame": 640,
+   "part": "arm_r",
+   "tick": 641
+  },
+  {
+   "actor": 1,
+   "event": "part_break",
+   "frame": 701,
+   "part": "arm_r",
+   "tick": 702
+  },
+  {
+   "actor": 1,
+   "event": "part_break",
+   "frame": 733,
+   "part": "leg_fr",
+   "tick": 734
+  },
+  {
+   "actor": 1,
+   "event": "part_break",
+   "frame": 867,
+   "part": "head",
+   "tick": 868
+  },
+  {
+   "actor": 1,
+   "event": "part_break",
+   "frame": 874,
+   "part": "leg_fl",
+   "tick": 875
+  },
+  {
+   "actor": 1,
+   "event": "die",
+   "frame": 874,
+   "part": "",
+   "tick": 875
+  },
+  {
+   "actor": 2,
+   "event": "telegraph",
+   "frame": 1071,
+   "part": "arm_r",
+   "tick": 1072
+  },
+  {
+   "actor": 2,
+   "event": "strike",
+   "frame": 1111,
+   "part": "arm_r",
+   "tick": 1112
+  },
+  {
+   "actor": 2,
+   "event": "part_break",
+   "frame": 1195,
+   "part": "arm_r",
+   "tick": 1196
+  }
+ ],
+ "frames": 1200,
+ "hash": "a01099e0eb2fb3097fda7b6e8909ecb7fe116b917aec79275214a5df0f3dfbfb",
+ "input_to_picture": [
+  {
+   "kind": "fire",
+   "ticks_from_read_to_picture": 0
+  },
+  {
+   "kind": "dodge",
+   "ticks_from_read_to_picture": 0
+  },
+  {
+   "kind": "fire",
+   "ticks_from_read_to_picture": 0
+  },
+  {
+   "kind": "fire",
+   "ticks_from_read_to_picture": 0
+  },
+  {
+   "kind": "fire",
+   "ticks_from_read_to_picture": 0
+  },
+  {
+   "kind": "fire",
+   "ticks_from_read_to_picture": 0
+  },
+  {
+   "kind": "fire",
+   "ticks_from_read_to_picture": -1
+  },
+  {
+   "kind": "fire",
+   "ticks_from_read_to_picture": 0
+  },
+  {
+   "kind": "fire",
+   "ticks_from_read_to_picture": 0
+  },
+  {
+   "kind": "fire",
+   "ticks_from_read_to_picture": 0
+  },
+  {
+   "kind": "fire",
+   "ticks_from_read_to_picture": 0
+  },
+  {
+   "kind": "fire",
+   "ticks_from_read_to_picture": 0
+  },
+  {
+   "kind": "fire",
+   "ticks_from_read_to_picture": 0
+  }
+ ],
+ "outcome": 0,
+ "ticks": 1200
+}

@@ -1,0 +1,182 @@
+{
+  "failures": [],
+  "measured": {
+    "aim_assist.sweep_ticks_empty": 40,
+    "aim_assist.sweep_ticks_with_target": 86,
+    "bot_three_seeds.seed_1": {
+      "kills": 3,
+      "parts_broken": 13,
+      "ticks": 1314,
+      "times_hurt": 1,
+      "x_real_time": 150.1
+    },
+    "bot_three_seeds.seed_2": {
+      "kills": 3,
+      "parts_broken": 7,
+      "ticks": 1139,
+      "times_hurt": 0,
+      "x_real_time": 149.4
+    },
+    "bot_three_seeds.seed_3": {
+      "kills": 3,
+      "parts_broken": 13,
+      "ticks": 1439,
+      "times_hurt": 0,
+      "x_real_time": 148.1
+    },
+    "camera_keeps_player_in_view.positions_tested": 104,
+    "camera_keeps_player_in_view.positions_where_a_box_blocked_the_view": 67,
+    "data_rules.dodge_invulnerable_ticks": 12,
+    "data_rules.min_warning_ticks": 24,
+    "dmath.atan2_max_error_rad": 0.0000114913606494849,
+    "dmath.sin_cos_max_error": 0.000000000662777610571652,
+    "dodge_iframes.dodge_distance_m": 5.67,
+    "dodge_iframes.dodge_safe_ticks": 12,
+    "dodge_iframes.dodge_total_ticks": 16,
+    "dodge_iframes.first_safe_tick_after_press": 2,
+    "dodged_attack_is_spent.grazes_seen": 11,
+    "freezes_do_not_chain.longest_frozen_run_ticks": 5,
+    "freezes_do_not_chain.most_frozen_ticks_in_one_second": 11,
+    "input_latency.sim_ticks_between_input_and_response": 0,
+    "input_latency.worst_case_input_to_state_ticks": 1,
+    "no_allocation_growth.object_count_growth": 0.0,
+    "no_allocation_growth.peak_machines": 40,
+    "no_allocation_growth.static_memory_growth_bytes": 0,
+    "parts_change_the_machine.speed_by_legs_lost_m_per_s": [
+      3.20000004768372,
+      2.55999994277954,
+      1.60000002384186,
+      0.703999996185303,
+      0.0
+    ],
+    "replay_same_process.seed_1_hash": "34a8f6258cbbc185207aef6cb1017919d22acef4bd26a5435e20cab5725cf82c",
+    "replay_same_process.seed_2_hash": "884276f04aff2ef655e200b6c001346e99e0034536bc1545065621006d8e0f0b",
+    "replay_same_process.seed_3_hash": "705f0977cc78db0aab9a9f474ca829374d118922fc33ae554a8686ea33bae36e",
+    "shipped_data_has_no_dev.stand_ins_still_in_the_roster": [
+      "fitter.scene",
+      "lasher.scene"
+    ],
+    "shots_land_on_parts.armoured_part": "body",
+    "shots_land_on_parts.parts_tested": 4,
+    "state_machines_fuzz.fuzz_ticks": 69958,
+    "telegraphs.hurts_seen": 14,
+    "telegraphs.shortest_warning_ticks": 32,
+    "telegraphs.strikes_seen": 34,
+    "weapons_heat.arc_ticks_to_overheat": 171,
+    "weapons_heat.cutter_ticks_to_overheat": 165,
+    "weapons_heat.driver_ticks_to_overheat": 136
+  },
+  "results": [
+    {
+      "ms": 0,
+      "pass": true,
+      "test": "data_rules"
+    },
+    {
+      "ms": 5,
+      "pass": true,
+      "test": "dmath"
+    },
+    {
+      "ms": 9,
+      "pass": true,
+      "test": "rng"
+    },
+    {
+      "ms": 41,
+      "pass": true,
+      "test": "geometry"
+    },
+    {
+      "ms": 1623,
+      "pass": true,
+      "test": "replay_same_process"
+    },
+    {
+      "ms": 206,
+      "pass": true,
+      "test": "reset_is_clean"
+    },
+    {
+      "ms": 5289,
+      "pass": true,
+      "test": "state_machines_fuzz"
+    },
+    {
+      "ms": 842,
+      "pass": true,
+      "test": "bot_three_seeds"
+    },
+    {
+      "ms": 4,
+      "pass": true,
+      "test": "input_latency"
+    },
+    {
+      "ms": 9,
+      "pass": true,
+      "test": "input_buffer"
+    },
+    {
+      "ms": 6,
+      "pass": true,
+      "test": "dodge_iframes"
+    },
+    {
+      "ms": 9388,
+      "pass": true,
+      "test": "dodged_attack_is_spent"
+    },
+    {
+      "ms": 1204,
+      "pass": true,
+      "test": "freezes_do_not_chain"
+    },
+    {
+      "ms": 913,
+      "pass": true,
+      "test": "telegraphs"
+    },
+    {
+      "ms": 67,
+      "pass": true,
+      "test": "parts_change_the_machine"
+    },
+    {
+      "ms": 11,
+      "pass": true,
+      "test": "shots_land_on_parts"
+    },
+    {
+      "ms": 81,
+      "pass": true,
+      "test": "weapons_heat"
+    },
+    {
+      "ms": 13,
+      "pass": true,
+      "test": "sim_lint"
+    },
+    {
+      "ms": 1764,
+      "pass": true,
+      "test": "no_allocation_growth"
+    },
+    {
+      "ms": 14,
+      "pass": true,
+      "test": "aim_assist"
+    },
+    {
+      "ms": 59,
+      "pass": true,
+      "test": "camera_keeps_player_in_view"
+    },
+    {
+      "ms": 0,
+      "pass": true,
+      "test": "shipped_data_has_no_dev"
+    }
+  ],
+  "tuning_hash": "e21b91990e6f3248"
+}
