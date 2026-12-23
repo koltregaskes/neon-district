@@ -101,7 +101,9 @@ func start_encounter() -> void:
 	hud = PlayHud.new(); layer.add_child(hud)
 	hud.sim = sim; hud.rig = rig
 	hud.visible = not OS.has_environment("PLAY_NOHUD")
-	hud.hint = "Move  WASD or left stick     Aim  mouse or right stick     Fire  left button or right trigger\nDodge  Space or A     Shear  right button or left trigger     Vent heat  R or X     Weapons  1 2 3 or Y"
+	# the control reminder is for the test rig only: a scene under dev/ shows it, a shipped scene never does
+	if scene_file_path.begins_with("res://play/dev/"):
+		hud.hint = "Move  WASD or left stick     Aim  mouse or right stick     Fire  left button or right trigger\nDodge  Space or A     Shear  right button or left trigger     Vent heat  R or X     Weapons  1 2 3 or Y"
 	player_body = _make_body(&"fitter")
 	player_state = _new_state(sim.player)
 	player_events = []
