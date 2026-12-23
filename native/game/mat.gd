@@ -29,6 +29,37 @@ func _make_noise() -> Texture2D:
 	out.generate_mipmaps()
 	return ImageTexture.create_from_image(out)
 
+var signs := {}
+var _special := {}
+
+func special(n: String) -> Material:
+	if _special.has(n):
+		return _special[n]
+	var m := StandardMaterial3D.new()
+	m.resource_name = n
+	if n == "decal_atlas":
+		m.albedo_texture = load("res://assets/gen/decals.png")
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+		m.alpha_scissor_threshold = 0.5
+		m.roughness = 0.55
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		m.cull_mode = BaseMaterial3D.CULL_BACK
+	elif n.begins_with("sign_"):
+		if signs.is_empty():
+			signs = JSON.parse_string(FileAccess.get_file_as_string("res://assets/gen/signs/signs.json"))
+		var id := n.trim_prefix("sign_")
+		var tex: Texture2D = load("res://assets/gen/signs/%s.png" % id)
+		m.albedo_color = Color(0.02, 0.02, 0.02)
+		m.roughness = 0.25
+		m.emission_enabled = true
+		m.emission_texture = tex
+		m.emission_energy_multiplier = 3.2 if signs[id]["style"] == "neon" else 1.6
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	else:
+		return null
+	_special[n] = m
+	return m
+
 func has(n: String) -> bool:
 	return defs.has(n)
 
@@ -66,8 +97,10 @@ func apply_tree(root: Node) -> int:
 			if defs.has(n):
 				mi.set_surface_override_material(s, get_mat(n))
 				count += 1
-			elif n.begins_with("decal"):
-				pass
+			elif special(n) != null:
+				mi.set_surface_override_material(s, special(n))
+				if n == "decal_atlas": mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				count += 1
 			else:
 				unknown[n] = String(mi.get_path())
 	return count

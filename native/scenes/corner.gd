@@ -1,0 +1,447 @@
+extends Node3D
+## Quay 9 service deck: the street-corner look sample. Built in code from kit modules, fixed seed.
+
+const GEN := "res://assets/gen/%s.glb"
+const EXT := "res://assets/ext/model/%s/%s.gltf"
+var rng := RandomNumberGenerator.new()
+var cam: Camera3D
+var attrs: CameraAttributesPractical
+var env: Environment
+var modules_used := {}
+var actors := {}
+
+func kit(n: String, pos := Vector3.ZERO, yaw := 0.0, parent: Node = null) -> Node3D:
+	var ps: PackedScene = load(GEN % n)
+	if ps == null:
+		push_error("missing kit module " + n); return Node3D.new()
+	var o: Node3D = ps.instantiate()
+	(parent if parent else self).add_child(o)
+	o.position = pos
+	o.rotation.y = deg_to_rad(yaw)
+	Mat.apply_tree(o)
+	modules_used[n] = true
+	return o
+
+func prop(n: String, pos := Vector3.ZERO, yaw := 0.0, scl := 1.0) -> Node3D:
+	var ps: PackedScene = load(EXT % [n, n])
+	if ps == null:
+		push_error("missing prop " + n); return Node3D.new()
+	var o: Node3D = ps.instantiate()
+	add_child(o)
+	o.position = pos
+	o.rotation.y = deg_to_rad(yaw)
+	o.scale = Vector3.ONE * scl
+	modules_used[n] = true
+	return o
+
+func omni(pos: Vector3, col: Color, energy: float, rng_m: float, shadow := false, fog := 1.0) -> OmniLight3D:
+	var l := OmniLight3D.new()
+	l.position = pos; l.light_color = col; l.light_energy = energy; l.omni_range = rng_m
+	l.shadow_enabled = shadow; l.light_volumetric_fog_energy = fog
+	l.omni_attenuation = 1.4
+	l.light_specular = 1.0
+	add_child(l)
+	return l
+
+func spot(pos: Vector3, target: Vector3, col: Color, energy: float, rng_m: float, angle := 45.0, shadow := true, fog := 1.0) -> SpotLight3D:
+	var l := SpotLight3D.new()
+	add_child(l)
+	l.position = pos; l.light_color = col; l.light_energy = energy; l.spot_range = rng_m; l.spot_angle = angle
+	l.spot_angle_attenuation = 0.6
+	l.shadow_enabled = shadow; l.light_volumetric_fog_energy = fog
+	l.shadow_blur = 1.5
+	var up := Vector3.UP if absf((target - pos).normalized().y) < 0.98 else Vector3.FORWARD
+	l.look_at(target, up)
+	return l
+
+func signboard(n: String, pos: Vector3, yaw: float, light := 1.0) -> Node3D:
+	var s := kit("sign_" + n, pos, yaw)
+	var info: Dictionary = Mat.signs.get(n, {}) if not Mat.signs.is_empty() else {}
+	if info.is_empty():
+		Mat.special("sign_" + n); info = Mat.signs[n]
+	var c := Color(info["color"][0], info["color"][1], info["color"][2])
+	c = c.lerp(Color.from_hsv(c.h, minf(1.0, c.s * 1.5), 1.0), 0.7)
+	var fwd := Vector3(sin(deg_to_rad(yaw)), 0, cos(deg_to_rad(yaw)))
+	var area: float = float(info["w"]) * float(info["h"])
+	var l := spot(pos + fwd * 0.35, pos + fwd * 6.0 + Vector3(0, -3.5, 0), c, (2.2 + area * 0.9) * light, 16.0, 70.0, false, 0.8)
+	l.spot_attenuation = 1.2
+	omni(pos + fwd * 0.6, c, 0.9 * light, 5.0, false, 0.4)
+	return s
+
+func _ready() -> void:
+	rng.seed = 90210
+	_environment()
+	_deck()
+	_block_west()
+	_block_east()
+	_plaza()
+	_lower_level()
+	_overhead()
+	_skyline()
+	_rain()
+	_actors()
+	_camera()
+	apply_shot("establish")
+	if Capture.args.has("noglow"): env.glow_enabled = false
+	if Capture.args.has("nofog"): env.volumetric_fog_enabled = false
+	if Capture.args.has("nossr"): env.ssr_enabled = false
+	if Capture.args.has("nossil"): env.ssil_enabled = false; env.ssao_enabled = false
+	if Capture.args.has("nodof"): attrs.dof_blur_far_enabled = false; attrs.dof_blur_near_enabled = false
+	if Capture.args.has("noshadow"):
+		for l in find_children("*", "Light3D", true, false): l.shadow_enabled = false
+	print("CORNER modules=", modules_used.size(), " unknown_materials=", Mat.unknown)
+
+func _environment() -> void:
+	env = Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.012, 0.016, 0.026)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.16, 0.22, 0.34)
+	env.ambient_light_energy = 0.35
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_BG
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = 1.15
+	env.tonemap_white = 6.0
+	env.ssao_enabled = true
+	env.ssao_radius = 1.2
+	env.ssao_intensity = 2.2
+	env.ssao_power = 1.6
+	env.ssil_enabled = true
+	env.ssil_radius = 6.0
+	env.ssil_intensity = 1.2
+	env.ssr_enabled = true
+	env.ssr_max_steps = 96
+	env.ssr_fade_in = 0.1
+	env.ssr_fade_out = 2.0
+	env.ssr_depth_tolerance = 0.3
+	env.glow_enabled = true
+	env.glow_intensity = 0.85
+	env.glow_bloom = 0.06
+	env.glow_hdr_threshold = 1.0
+	env.glow_hdr_scale = 1.6
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	env.set_glow_level(1, 0.3); env.set_glow_level(2, 0.6); env.set_glow_level(3, 0.9); env.set_glow_level(4, 0.8); env.set_glow_level(5, 0.6); env.set_glow_level(6, 0.4)
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = 0.008
+	env.volumetric_fog_albedo = Color(0.82, 0.88, 1.0)
+	env.volumetric_fog_emission = Color(0.02, 0.03, 0.05)
+	env.volumetric_fog_emission_energy = 0.6
+	env.volumetric_fog_anisotropy = 0.55
+	env.volumetric_fog_length = 160.0
+	env.volumetric_fog_detail_spread = 2.0
+	env.volumetric_fog_ambient_inject = 0.3
+	env.volumetric_fog_temporal_reprojection_enabled = true
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.05, 0.075, 0.11)
+	env.fog_density = 0.0035
+	env.fog_sky_affect = 1.0
+	env.fog_height = -4.0
+	env.fog_height_density = 0.03
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.08
+	env.adjustment_saturation = 1.08
+	var we := WorldEnvironment.new()
+	we.environment = env
+	var comp := Compositor.new()
+	comp.compositor_effects = [SanitizeEffect.new()]
+	we.compositor = comp
+	add_child(we)
+	# cold sky glow from the cloud base: the only non-local light
+	var moon := DirectionalLight3D.new()
+	add_child(moon)
+	moon.rotation_degrees = Vector3(-62, -140, 0)
+	moon.light_color = Color(0.45, 0.6, 0.9)
+	moon.light_energy = 0.12
+	moon.shadow_enabled = true
+	moon.directional_shadow_max_distance = 120.0
+	moon.light_volumetric_fog_energy = 0.4
+
+func _deck() -> void:
+	# plaza x[-24,16] z[-8,8], branch street x[-4,8] z[-32,-8]
+	for ix in range(-6, 4):
+		for iz in range(-2, 2):
+			var p := Vector3(ix * 4 + 2, 0, iz * 4 + 2)
+			kit("deck_drain_4" if iz == 0 and ix % 3 == 0 else "deck_4x4", p, 90 if (ix + iz) % 2 == 0 else 0)
+	for iz in range(-8, -2):
+		for ix in range(-1, 2):
+			kit("deck_drain_4" if ix == 0 and iz % 3 == 0 else "deck_4x4", Vector3(ix * 4 + 2, 0, iz * 4 + 2), 0)
+	# south and east edges with railings
+	for ix in range(-6, 4):
+		kit("deck_edge_4", Vector3(ix * 4 + 2, 0, 8), 180)
+		if ix != -1:
+			kit("railing_4", Vector3(ix * 4 + 2, 0.12, 8.12), 0)
+	for iz in range(-2, 2):
+		kit("deck_edge_4", Vector3(16, 0, iz * 4 + 2), -90)
+		kit("railing_4", Vector3(16.12, 0.12, iz * 4 + 2), 90)
+	# stairs down from the gap in the south railing
+	kit("stairs", Vector3(-2, -3, 10.2), 180)
+	# deck markings
+	_decal("line", Vector3(-4, 0.004, 5.2), 0, 40.0, 0.12)
+	_decal("dash", Vector3(-4, 0.004, -5.4), 0, 40.0, 0.12)
+	_decal("walkway", Vector3(-10, 0.004, 6.2), 0, 3.6, 0.55)
+	_decal("num0", Vector3(2, 0.004, -3.0), 0, 2.2, 2.4)
+	_decal("arrow", Vector3(2, 0.004, -11.0), 90, 3.2, 1.5)
+	_decal("keepclear", Vector3(-1.0, 0.004, -9.3), 0, 4.2, 0.7)
+	_decal("chevrons", Vector3(11, 0.004, 0), 90, 9.0, 0.9)
+	_decal("noplant", Vector3(-14, 0.004, -5.0), 0, 5.2, 0.7)
+	_decal("hazard", Vector3(-4, 0.004, 7.5), 0, 38.0, 0.35)
+
+func _decal(n: String, pos: Vector3, yaw: float, w: float, h: float) -> void:
+	var d := Decal.new()
+	var rects: Dictionary = _decal_rects()
+	var r: Array = rects[n]
+	if _atlas == null:
+		_atlas = (load("res://assets/gen/decals.png") as Texture2D).get_image()
+		_atlas.decompress()
+	var tw := 2048.0
+	var img := _atlas.get_region(Rect2i(int(r[0] * tw), int((1.0 - r[3]) * tw), int((r[2] - r[0]) * tw), int((r[3] - r[1]) * tw)))
+	img.generate_mipmaps()
+	d.texture_albedo = ImageTexture.create_from_image(img)
+	d.size = Vector3(w, 0.4, h)
+	d.position = pos
+	d.rotation.y = deg_to_rad(yaw)
+	d.albedo_mix = 0.8
+	d.upper_fade = 0.1; d.lower_fade = 0.1
+	add_child(d)
+
+var _rects := {}
+var _atlas: Image
+func _decal_rects() -> Dictionary:
+	if _rects.is_empty():
+		_rects = JSON.parse_string(FileAccess.get_file_as_string("res://assets/gen/decals.json"))
+	return _rects
+
+const COLS := ["green", "red", "blue", "orange", "white", "teal", "rust"]
+
+func _stack(base: Vector3, yaw: float, levels: int, start_level := 0) -> void:
+	for l in range(start_level, levels):
+		var c: String = COLS[rng.randi() % COLS.size()]
+		var jitter := Vector3(rng.randf_range(-0.06, 0.06), 0, rng.randf_range(-0.05, 0.05))
+		kit("container_" + c, base + Vector3(0, l * 2.59, 0) + jitter, yaw + (180.0 if rng.randf() < 0.3 else 0.0))
+
+func _block_west() -> void:
+	# shop row along the plaza's north side, z = -8 (fronts face +Z), containers stacked above
+	var xs := [-7.2, -13.5, -19.8]
+	for i in xs.size():
+		var x: float = xs[i]
+		var shop := kit("container_shop", Vector3(x, 0.02, -9.3), 0)
+		omni(Vector3(x, 2.1, -9.2), Color(1.0, 0.82, 0.6), 2.4, 7.0, i == 0, 1.2)
+		_stack(Vector3(x, 0.02, -9.3), 0, 4 if i != 1 else 5, 1)
+	# second row behind, taller, for depth
+	for i in 4:
+		_stack(Vector3(-6.5 - i * 6.3, 0, -12.2), 0, 6 + (i % 2))
+	for i in 4:
+		_stack(Vector3(-6.5 - i * 6.3, 0, -15.0), 0, 8 - (i % 3))
+	# signage on the stacks
+	signboard("lowtide", Vector3(-13.5, 6.4, -8.0), 0)
+	signboard("brinespark", Vector3(-7.2, 3.9, -8.0), 0)
+	signboard("noodles", Vector3(-10.4, 3.9, -7.85), 0)
+	signboard("tea", Vector3(-19.8, 4.1, -8.0), 0)
+	signboard("hotel", Vector3(-16.8, 7.6, -7.9), 0)
+	signboard("pharmacy", Vector3(-22.6, 3.4, -7.9), 0)
+	signboard("union", Vector3(-19.5, 8.6, -8.0), 0, 0.7)
+	# air-con, ducts and pipes on the facades
+	for p in [Vector3(-9.0, 3.2, -8.0), Vector3(-15.6, 3.3, -8.0), Vector3(-11.8, 5.9, -8.0), Vector3(-21.3, 6.2, -8.0), Vector3(-8.2, 8.5, -8.0), Vector3(-17.9, 5.7, -8.0)]:
+		prop("exterior_aircon_unit", p, 0)
+	prop("modular_airduct_rectangular_01", Vector3(-5.2, 2.7, -8.2), 0)
+	prop("security_camera_01", Vector3(-4.6, 4.8, -8.0), 30)
+	# east face of the block lines the branch street: warehouse bays facing +X at x = -4
+	kit("wall_door", Vector3(-4.0, 0, -14.0), 90)
+	kit("wall_warehouse", Vector3(-4.0, 0, -22.0), 90)
+	kit("wall_door", Vector3(-4.0, 0, -30.0), 90)
+	signboard("kestrel", Vector3(-3.7, 5.6, -14.6), 90)
+	signboard("berth", Vector3(-3.7, 3.3, -19.0), 90, 0.6)
+	signboard("diesel", Vector3(-3.7, 5.2, -29.5), 90)
+	prop("rollershutter_door", Vector3(-3.85, 0, -24.0), 90)
+	prop("industrial_wall_lamp", Vector3(-3.7, 3.6, -10.4), 90)
+	spot(Vector3(-3.3, 3.6, -10.4), Vector3(-1.5, 0, -10.6), Color(1.0, 0.86, 0.66), 6.0, 9.0, 55.0, true)
+
+func _block_east() -> void:
+	# container yard: ends face the plaza (+Z) so doors and codes show
+	for i in 3:
+		for j in 3:
+			_stack(Vector3(11.2 + i * 2.75, 0, -11.6 - j * 6.4), 90, 3 + ((i * 2 + j) % 3))
+	kit("piperack_8", Vector3(12.5, 0, -8.6), 0)
+	kit("tank", Vector3(21.0, 0, -12.0), 20)
+	signboard("toolhire", Vector3(12.6, 6.3, -8.3), 0)
+	signboard("warn", Vector3(12.0, 3.9, -8.05), 0, 0.5)
+	signboard("coldstore", Vector3(8.35, 5.2, -22.0), -90, 0.0)
+
+func _plaza() -> void:
+	# lamp posts: warm white pools with shadows
+	for p in [Vector3(-16, 0, 6.6), Vector3(-2.5, 0, 6.6), Vector3(10.5, 0, 6.6), Vector3(7.0, 0, -18.0)]:
+		kit("light_pole", p, 0)
+		spot(p + Vector3(0, 6.7, 0), p + Vector3(0, 0, -1.2), Color(1.0, 0.9, 0.78), 7.0, 16.0, 62.0, true, 0.35)
+	for x in [-3.6, 7.6]:
+		for z in [-8.6, -10.4]:
+			kit("bollard", Vector3(x, 0, z), 0)
+	kit("column_truss", Vector3(-4.6, 0, -6.9), 0)
+	kit("column_truss", Vector3(8.6, 0, -6.9), 0)
+	kit("canopy", Vector3(-20.0, 0, 3.0), 90)
+	omni(Vector3(-20.0, 2.9, 3.0), Color(0.9, 0.95, 1.0), 2.0, 7.0, false)
+	kit("vent_stack", Vector3(13.6, 0, 5.2), 0)
+	kit("prop_cabinet", Vector3(-22.6, 0, -6.6), 0)
+	kit("prop_cabinet", Vector3(9.4, 0, -7.6), -90)
+	# scanned set dressing
+	var dress := [
+		["concrete_road_barrier", Vector3(4.0, 0, 3.6), 12.0], ["concrete_road_barrier", Vector3(6.7, 0, 4.2), -6.0], ["concrete_road_barrier_02", Vector3(-9.0, 0, 4.6), 3.0],
+		["Barrel_01", Vector3(-5.6, 0, -6.2), 0.0], ["Barrel_02", Vector3(-6.4, 0, -5.7), 40.0], ["barrel_03", Vector3(-5.9, 0, -5.0), 10.0],
+		["portable_generator", Vector3(-11.5, 0, -5.9), 15.0], ["portable_welding_cart", Vector3(-1.6, 0, -6.6), -20.0], ["propane_tank", Vector3(-0.7, 0, -6.9), 0.0],
+		["hand_truck", Vector3(-8.7, 0, -6.6), 70.0], ["plastic_crate_01", Vector3(-17.0, 0, -6.8), 5.0], ["plastic_crate_02", Vector3(-17.5, 0, -6.2), 30.0],
+		["wooden_crate_01", Vector3(10.2, 0, -5.4), 12.0], ["wooden_crate_02", Vector3(11.4, 0, -5.9), -8.0], ["old_military_crate", Vector3(10.6, 0.0, -4.2), 33.0],
+		["metal_trash_can", Vector3(-12.6, 0, -6.9), 0.0], ["fire_hydrant", Vector3(-3.4, 0, 6.0), 0.0], ["old_tyre", Vector3(12.6, 0, 3.4), 0.0],
+		["utility_box_01", Vector3(-23.4, 0, 0.5), 90.0], ["power_box_01", Vector3(-23.5, 0, 2.2), 90.0], ["metal_tool_chest", Vector3(1.6, 0, -6.9), 0.0],
+		["tool_cart", Vector3(0.2, 0, -5.9), 25.0], ["industrial_storage_cart", Vector3(-21.0, 0, 4.4), 80.0], ["metal_jerrycan", Vector3(-11.0, 0, -4.9), 50.0],
+		["plastic_jerrycan", Vector3(-10.6, 0, -5.2), 10.0], ["cardboard_box_01", Vector3(-16.2, 0, -6.4), 20.0], ["WetFloorSign_01", Vector3(-13.0, 0, -4.6), 200.0],
+		["korean_fire_extinguisher_01", Vector3(-9.8, 0, -6.9), 0.0], ["old_military_compressor", Vector3(13.4, 0, -4.0), -70.0], ["ladder_sectioned_01", Vector3(9.2, 0, -6.4), 0.0],
+		["water_manhole_cover", Vector3(-6.0, 0.005, 1.0), 0.0], ["water_manhole_cover", Vector3(5.0, 0.005, -14.0), 0.0], ["industrial_pastic_container", Vector3(14.2, 0, -1.2), 10.0],
+		["covered_car", Vector3(3.6, 0, -24.0), 4.0], ["steel_frame_shelves_01", Vector3(-22.9, 0, 5.4), 90.0], ["small_lpg_tank", Vector3(-19.0, 0, 5.6), 0.0],
+		["lifebuoy", Vector3(15.9, 0.9, 5.0), -90.0], ["flood_lights", Vector3(13.0, 0, 6.6), 200.0],
+	]
+	for d in dress:
+		prop(d[0], d[1], d[2])
+	spot(Vector3(13.0, 1.9, 6.4), Vector3(6.0, 0.0, 1.0), Color(0.75, 0.9, 1.0), 12.0, 18.0, 40.0, true, 3.0)
+
+func _lower_level() -> void:
+	# service lanes 9 m below the deck, south and east of it: tracks, carriers, sodium light, pipes
+	var y := -9.0
+	for i in range(-5, 6):
+		kit("rail_track_8", Vector3(i * 8.0, y, 15.0), 0)
+		kit("rail_track_8", Vector3(i * 8.0, y, 20.5), 0)
+		kit("rail_track_8", Vector3(i * 8.0, y, 27.0), 0)
+	var ground := kit("deck_4x4", Vector3(0, y - 0.25, 24.0), 0)
+	ground.scale = Vector3(30, 1, 9)
+	var a1 := kit("agv", Vector3(-9.0, y + 0.2, 15.0), 0)
+	kit("container_orange", Vector3(-9.0, y + 1.32, 15.0), 0)
+	var a2 := kit("agv", Vector3(9.5, y + 0.2, 20.5), 180)
+	kit("container_blue", Vector3(9.5, y + 1.32, 20.5), 0)
+	kit("agv", Vector3(24.0, y + 0.2, 15.0), 0)
+	actors["agv1"] = a1; actors["agv2"] = a2
+	omni(Vector3(-5.2, y + 1.2, 15.0), Color(0.2, 0.9, 1.0), 3.0, 8.0, false, 2.0)
+	omni(Vector3(5.7, y + 1.2, 20.5), Color(0.2, 0.9, 1.0), 3.0, 8.0, false, 2.0)
+	for i in range(-3, 4):
+		var x := i * 9.0 + 2.0
+		kit("column_truss", Vector3(x, y, 11.4), 0)
+		omni(Vector3(x, y + 6.2, 12.6), Color(1.0, 0.55, 0.16), 5.0, 15.0, i % 2 == 0, 2.2)
+		kit("piperack_8", Vector3(x + 4.0, y, 31.0), 0)
+	for i in range(-2, 3):
+		_stack(Vector3(i * 6.4, y, 33.5), 0, 2 + (absi(i) % 2))
+	# east side
+	for j in range(-2, 3):
+		kit("rail_track_8", Vector3(22.0, y, j * 8.0), 90)
+		omni(Vector3(19.5, y + 5.0, j * 8.0 + 3.0), Color(1.0, 0.55, 0.16), 4.0, 14.0, false, 2.0)
+	var fv := FogVolume.new()
+	fv.size = Vector3(110, 7, 60)
+	fv.position = Vector3(5, y + 2.5, 22)
+	var fm := FogMaterial.new()
+	fm.density = 0.035
+	fm.albedo = Color(0.9, 0.8, 0.7)
+	fm.edge_fade = 0.4
+	fv.material = fm
+	add_child(fv)
+
+func _overhead() -> void:
+	# catwalk bridge over the branch street mouth, beams and cables: the layer above the play plane
+	for i in 3:
+		kit("catwalk_4", Vector3(-2 + i * 4.0, 8.0, -7.0), 0)
+	kit("beam_8", Vector3(2.0, 7.6, -6.9), 0)
+	kit("cable_span", Vector3(2.0, 8.6, -5.0), 8)
+	kit("cable_span", Vector3(-10.0, 9.4, -3.0), 80)
+	kit("cable_span", Vector3(1.0, 9.0, -16.0), 5)
+	signboard("arrow", Vector3(2.0, 6.7, -6.7), 0, 0.7)
+	signboard("quay9", Vector3(2.0, 9.6, -6.4), 0, 0.8)
+	kit("billboard_frame", Vector3(-12.5, 12.98, -12.0), 0)
+
+func _skyline() -> void:
+	kit("crane_gantry", Vector3(-60.0, -9.0, -110.0), 35)
+	kit("crane_gantry", Vector3(30.0, -9.0, -150.0), 80)
+	kit("crane_gantry", Vector3(-150.0, -9.0, -60.0), 10)
+	for p in [Vector3(-60, 40, -110), Vector3(30, 40, -150), Vector3(-150, 40, -60)]:
+		omni(p, Color(1.0, 0.85, 0.7), 30.0, 60.0, false, 5.0)
+	# distant container walls
+	for i in 10:
+		_stack(Vector3(-40.0 + i * 6.3, 0, -40.0 - (i % 3) * 3.0), 0, 5 + (i * 7 % 5))
+	for i in 8:
+		_stack(Vector3(14.0 + (i % 4) * 2.8, 0, -34.0 - (i / 4) * 6.4), 90, 4 + (i % 3))
+
+func _rain() -> void:
+	var p := GPUParticles3D.new()
+	p.amount = 16000
+	p.lifetime = 1.1
+	p.preprocess = 2.0
+	p.visibility_aabb = AABB(Vector3(-40, -15, -40), Vector3(80, 45, 80))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(34, 0.5, 34)
+	pm.direction = Vector3(0.12, -1, 0.05)
+	pm.spread = 2.0
+	pm.initial_velocity_min = 19.0
+	pm.initial_velocity_max = 24.0
+	pm.gravity = Vector3(0, -9.8, 0)
+	p.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.007, 0.34)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(0.8, 0.88, 1.0, 0.3)
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.billboard_keep_scale = true
+	m.vertex_color_use_as_albedo = false
+	q.material = m
+	p.draw_pass_1 = q
+	p.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Y_TO_VELOCITY
+	p.position = Vector3(-2, 22, 2)
+	p.fixed_fps = 60
+	add_child(p)
+	actors["rain"] = p
+
+func _actors() -> void:
+	if ResourceLoader.exists(GEN % "char_lasher"):
+		var m := kit("char_lasher", Vector3(-3.4, 0, -1.6), 55)
+		actors["machine"] = m
+	if ResourceLoader.exists(GEN % "char_fitter"):
+		var f := kit("char_fitter", Vector3(2.6, 0, 1.4), -65)
+		actors["player"] = f
+
+func _camera() -> void:
+	cam = Camera3D.new()
+	add_child(cam)
+	cam.current = true
+	attrs = CameraAttributesPractical.new()
+	attrs.dof_blur_far_enabled = true
+	attrs.dof_blur_near_enabled = true
+	attrs.dof_blur_amount = 0.07
+	cam.attributes = attrs
+
+const SHOTS := {
+	"establish": {"target": Vector3(-5.0, 1.5, -4.5), "yaw": 32.0, "pitch": 41.0, "dist": 48.0, "fov": 27.0},
+	"duel": {"target": Vector3(-0.4, 1.0, -0.2), "yaw": 30.0, "pitch": 36.0, "dist": 22.0, "fov": 24.0},
+	"shops": {"target": Vector3(-12.0, 2.2, -7.0), "yaw": 62.0, "pitch": 14.0, "dist": 19.0, "fov": 30.0},
+	"edge": {"target": Vector3(2.0, -3.0, 10.0), "yaw": -32.0, "pitch": 40.0, "dist": 34.0, "fov": 30.0},
+	"street": {"target": Vector3(2.0, 3.0, -16.0), "yaw": 8.0, "pitch": 18.0, "dist": 30.0, "fov": 32.0},
+}
+
+func get_shots() -> Dictionary:
+	return SHOTS
+
+func _place_cam(target: Vector3, yaw: float, pitch: float, dist: float, fov: float) -> void:
+	var y := deg_to_rad(yaw); var p := deg_to_rad(pitch)
+	var dir := Vector3(sin(y) * cos(p), sin(p), cos(y) * cos(p))
+	cam.position = target + dir * dist
+	cam.look_at(target)
+	cam.fov = fov
+	cam.near = 0.5; cam.far = 600.0
+	attrs.dof_blur_far_distance = dist + 14.0
+	attrs.dof_blur_far_transition = 30.0
+	attrs.dof_blur_near_distance = maxf(1.0, dist - 14.0)
+	attrs.dof_blur_near_transition = 8.0
+
+func apply_shot(n: String) -> void:
+	var s: Dictionary = SHOTS[n]
+	_place_cam(s["target"], s["yaw"], s["pitch"], s["dist"], s["fov"])
+
+func clip_tick(_n: String, f: int) -> void:
+	var t := f / 600.0
+	var e := t * t * (3.0 - 2.0 * t)
+	_place_cam(Vector3(-6.0 + 9.0 * e, 0.6, -1.0 + 0.6 * sin(t * PI)), 52.0 - 26.0 * e, 44.0 - 4.0 * e, 44.0 - 8.0 * e, 26.0)

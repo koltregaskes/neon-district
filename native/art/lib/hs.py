@@ -94,17 +94,25 @@ def prism(profile, depth, loc=(0, 0, 0), rot=(0, 0, 0), material="steel_painted"
 def lathe(profile, loc=(0, 0, 0), rot=(0, 0, 0), segs=32, material="steel_painted", name="lathe"):
     """Revolve [(radius, z), ...] around local Z."""
     bm = bmesh.new()
-    prev = None
     rings = []
     for r, z in profile:
-        ring = [bm.verts.new((r * math.cos(2 * math.pi * i / segs), r * math.sin(2 * math.pi * i / segs), z)) for i in range(segs)]
-        rings.append(ring)
+        if r <= 1e-6:
+            rings.append([bm.verts.new((0, 0, z))])   # a single apex vertex, never a collapsed ring
+        else:
+            rings.append([bm.verts.new((r * math.cos(2 * math.pi * i / segs), r * math.sin(2 * math.pi * i / segs), z)) for i in range(segs)])
     for a, b in zip(rings, rings[1:]):
         for i in range(segs):
             j = (i + 1) % segs
-            bm.faces.new((a[i], a[j], b[j], b[i]))
-    if profile[0][0] > 1e-6: bm.faces.new(list(reversed(rings[0])))
-    if profile[-1][0] > 1e-6: bm.faces.new(rings[-1])
+            if len(a) == 1 and len(b) == 1:
+                continue
+            if len(a) == 1:
+                bm.faces.new((a[0], b[j], b[i]))
+            elif len(b) == 1:
+                bm.faces.new((a[i], a[j], b[0]))
+            else:
+                bm.faces.new((a[i], a[j], b[j], b[i]))
+    if len(rings[0]) > 1: bm.faces.new(list(reversed(rings[0])))
+    if len(rings[-1]) > 1: bm.faces.new(rings[-1])
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return apply(_xf(_new(name, bm, material), loc, rot))
@@ -241,6 +249,17 @@ def finish(o, bevel=0.004, segs=2, angle=35, smooth_angle=40):
         p.use_smooth = True
     if bevel > 0:
         _mod(o, "BEVEL", width=bevel, segments=segs, limit_method="ANGLE", angle_limit=math.radians(angle), harden_normals=True, miter_outer="MITER_ARC")
+        _apply_mods(o)
+    # bevels on thin parts leave zero-area faces; remove them before normals are weighted
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-5)
+    bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=2e-5)
+    dead = [f for f in bm.faces if f.calc_area() < 1e-10]
+    if dead:
+        bmesh.ops.delete(bm, geom=dead, context="FACES")
+    bm.to_mesh(o.data)
+    bm.free()
     _mod(o, "WEIGHTED_NORMAL", keep_sharp=True, weight=50, mode="FACE_AREA")
     _apply_mods(o)
     return o
@@ -387,6 +406,15 @@ def export(name, do_bake=True, ground=None, ao_dist=0.6):
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     if do_bake:
         bake([o for o in meshes if not any(m.name.startswith("decal") for m in o.data.materials)], ground=ground, ao_dist=ao_dist)
+    # lint: a zero-length normal renders as an invalid pixel that bloom smears across the frame
+    bad = []
+    for o in meshes:
+        o.data.calc_loop_triangles() if hasattr(o.data, "calc_loop_triangles") else None
+        n0 = sum(1 for cn in o.data.corner_normals if cn.vector.length < 0.5)
+        if n0:
+            bad.append((o.name, n0))
+    if bad:
+        raise RuntimeError(f"LINT degenerate normals in {name}: {bad}")
     path = os.path.join(GEN, name + ".glb")
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_apply=True, export_yup=True,
                               export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_active_vertex_color_when_no_material=True,

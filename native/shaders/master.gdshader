@@ -37,7 +37,8 @@ varying vec3 wnrm;
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	wnrm = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+	wnrm = MODEL_NORMAL_MATRIX * NORMAL;
+	wnrm = (any(isnan(wnrm)) || length(wnrm) < 1e-4) ? vec3(0.0, 1.0, 0.0) : normalize(wnrm);
 	if (world_space) { tp = wpos; tn = wnrm; } else { tp = VERTEX; tn = NORMAL; }
 }
 
@@ -75,7 +76,7 @@ vec2 ripples(vec2 uv, float t) {
 }
 
 void fragment() {
-	vec3 n = normalize(tn);
+	vec3 n = (any(isnan(tn)) || length(tn) < 1e-4) ? vec3(0.0, 1.0, 0.0) : normalize(tn);
 	vec3 w = pow(abs(n), vec3(6.0));
 	w /= (w.x + w.y + w.z);
 	vec2 ux = tp.zy * tile, uy = tp.xz * tile, uz = tp.xy * tile;
@@ -131,6 +132,7 @@ void fragment() {
 		ao = mix(ao, 1.0, pm);
 	}
 
+	if (any(isnan(nw))) { nw = vec3(0.0, 1.0, 0.0); }
 	ALBEDO = alb;
 	ROUGHNESS = rough;
 	METALLIC = metal;
