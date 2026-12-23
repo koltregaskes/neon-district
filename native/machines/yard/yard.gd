@@ -130,8 +130,8 @@ func _stage() -> void:
 	add_child(moon)
 	moon.rotation_degrees = Vector3(-62, -140, 0)
 	moon.light_color = Color(0.45, 0.6, 0.9); moon.light_energy = 0.35; moon.shadow_enabled = false
-	_spot(Vector3(-26, 22, -18), Color(0.72, 0.85, 1.0), 60.0, true)
-	_spot(Vector3(24, 20, -30), Color(1.0, 0.82, 0.62), 40.0, false)
+	_spot(Vector3(-26, 22, -18), Color(0.72, 0.85, 1.0), 14.0, true)
+	_spot(Vector3(24, 20, -30), Color(1.0, 0.82, 0.62), 9.0, false)
 	var cols := [Color(1.0, 0.2, 0.55), Color(0.1, 0.85, 1.0), Color(1.0, 0.55, 0.12), Color(0.3, 1.0, 0.6)]
 	for i in range(-5, 6):
 		var o := OmniLight3D.new()
