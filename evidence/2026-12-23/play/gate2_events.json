@@ -1,0 +1,271 @@
+{
+ "bus_counts": {
+  "break_cool": 11,
+  "die": 2,
+  "dodge": 4,
+  "explode": 1,
+  "fire": 56,
+  "footfall": 20,
+  "fuse": 2,
+  "graze": 1,
+  "hit": 71,
+  "part_break": 11,
+  "shutdown": 1,
+  "spark": 151,
+  "spawn": 3,
+  "stagger": 9,
+  "strike": 3,
+  "telegraph": 5,
+  "wave": 3,
+  "world_hit": 10
+ },
+ "events": [
+  {
+   "actor": 0,
+   "event": "telegraph",
+   "frame": 135,
+   "part": "arm_r_tool",
+   "tick": 136
+  },
+  {
+   "actor": -1,
+   "event": "dodge",
+   "frame": 165,
+   "part": "",
+   "tick": 166
+  },
+  {
+   "actor": 0,
+   "event": "strike",
+   "frame": 171,
+   "part": "arm_r_tool",
+   "tick": 172
+  },
+  {
+   "actor": 0,
+   "event": "telegraph",
+   "frame": 275,
+   "part": "arm_r_tool",
+   "tick": 276
+  },
+  {
+   "actor": 0,
+   "event": "part_break",
+   "frame": 301,
+   "part": "arm_r_tool",
+   "tick": 302
+  },
+  {
+   "actor": 0,
+   "event": "part_break",
+   "frame": 387,
+   "part": "arm_l_tool",
+   "tick": 388
+  },
+  {
+   "actor": 0,
+   "event": "telegraph",
+   "frame": 421,
+   "part": "",
+   "tick": 422
+  },
+  {
+   "actor": 0,
+   "event": "part_break",
+   "frame": 462,
+   "part": "leg_rr_lower",
+   "tick": 463
+  },
+  {
+   "actor": -1,
+   "event": "dodge",
+   "frame": 468,
+   "part": "",
+   "tick": 469
+  },
+  {
+   "actor": 0,
+   "event": "strike",
+   "frame": 474,
+   "part": "",
+   "tick": 475
+  },
+  {
+   "actor": 0,
+   "event": "graze",
+   "frame": 475,
+   "part": "",
+   "tick": 476
+  },
+  {
+   "actor": 0,
+   "event": "part_break",
+   "frame": 502,
+   "part": "leg_fr_lower",
+   "tick": 503
+  },
+  {
+   "actor": 0,
+   "event": "part_break",
+   "frame": 507,
+   "part": "cell",
+   "tick": 508
+  },
+  {
+   "actor": -1,
+   "event": "dodge",
+   "frame": 530,
+   "part": "",
+   "tick": 531
+  },
+  {
+   "actor": 0,
+   "event": "explode",
+   "frame": 558,
+   "part": "",
+   "tick": 559
+  },
+  {
+   "actor": 0,
+   "event": "die",
+   "frame": 558,
+   "part": "",
+   "tick": 559
+  },
+  {
+   "actor": 1,
+   "event": "part_break",
+   "frame": 719,
+   "part": "arm_l_tool",
+   "tick": 720
+  },
+  {
+   "actor": 1,
+   "event": "part_break",
+   "frame": 724,
+   "part": "leg_fl_lower",
+   "tick": 725
+  },
+  {
+   "actor": 1,
+   "event": "telegraph",
+   "frame": 752,
+   "part": "arm_r_tool",
+   "tick": 753
+  },
+  {
+   "actor": -1,
+   "event": "dodge",
+   "frame": 782,
+   "part": "",
+   "tick": 783
+  },
+  {
+   "actor": 1,
+   "event": "strike",
+   "frame": 788,
+   "part": "arm_r_tool",
+   "tick": 789
+  },
+  {
+   "actor": 1,
+   "event": "part_break",
+   "frame": 845,
+   "part": "arm_r_tool",
+   "tick": 846
+  },
+  {
+   "actor": 1,
+   "event": "telegraph",
+   "frame": 899,
+   "part": "",
+   "tick": 900
+  },
+  {
+   "actor": 1,
+   "event": "part_break",
+   "frame": 908,
+   "part": "leg_fr_lower",
+   "tick": 909
+  },
+  {
+   "actor": 1,
+   "event": "part_break",
+   "frame": 944,
+   "part": "cell",
+   "tick": 945
+  },
+  {
+   "actor": 1,
+   "event": "part_break",
+   "frame": 969,
+   "part": "leg_rl_lower",
+   "tick": 970
+  },
+  {
+   "actor": 1,
+   "event": "die",
+   "frame": 969,
+   "part": "",
+   "tick": 970
+  }
+ ],
+ "frames": 1200,
+ "hash": "3480926854009bef3763733d13320891d9b36d91e453bd5e92c32bf6be2017d2",
+ "input_to_picture": [
+  {
+   "kind": "fire",
+   "ticks_from_read_to_picture": 0
+  },
+  {
+   "kind": "dodge",
+   "ticks_from_read_to_picture": 0
+  },
+  {
+   "kind": "fire",
+   "ticks_from_read_to_picture": 0
+  },
+  {
+   "kind": "fire",
+   "ticks_from_read_to_picture": 0
+  },
+  {
+   "kind": "fire",
+   "ticks_from_read_to_picture": 0
+  },
+  {
+   "kind": "fire",
+   "ticks_from_read_to_picture": 0
+  },
+  {
+   "kind": "dodge",
+   "ticks_from_read_to_picture": 0
+  },
+  {
+   "kind": "dodge",
+   "ticks_from_read_to_picture": 0
+  },
+  {
+   "kind": "fire",
+   "ticks_from_read_to_picture": 0
+  },
+  {
+   "kind": "dodge",
+   "ticks_from_read_to_picture": 0
+  },
+  {
+   "kind": "fire",
+   "ticks_from_read_to_picture": 0
+  },
+  {
+   "kind": "fire",
+   "ticks_from_read_to_picture": 30
+  },
+  {
+   "kind": "fire",
+   "ticks_from_read_to_picture": 0
+  }
+ ],
+ "outcome": 0,
+ "ticks": 1200
+}

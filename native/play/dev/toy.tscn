@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://play/view/game.gd" id="1"]
+
+[node name="Toy" type="Node3D"]
+script = ExtResource("1")
+encounter_path = "res://play/dev/encounters/toy.encounter.json"

@@ -1,0 +1,9 @@
+{
+  "_about": "Scripted worst case for the benchmark: 36 machines on the floor at once, from every side.",
+  "id": "crowd", "arena": "res://play/dev/arenas/grey.arena.json",
+  "waves": [
+    {"after": "start", "delay": 20, "spawns": [{"kind": "lasher", "at": "n", "count": 5}, {"kind": "lasher", "at": "ne", "count": 4}, {"kind": "lasher", "at": "e", "count": 5},
+      {"kind": "lasher", "at": "se", "count": 4}, {"kind": "lasher", "at": "s", "count": 5}, {"kind": "lasher", "at": "sw", "count": 4}, {"kind": "lasher", "at": "w", "count": 5}, {"kind": "lasher", "at": "nw", "count": 4}]}
+  ],
+  "time_limit": 36000
+}

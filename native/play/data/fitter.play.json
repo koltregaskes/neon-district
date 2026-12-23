@@ -1,0 +1,38 @@
+{
+  "_about": "Play data for the fitter. Names of parts and sockets are the body maker's. The phase lengths here are the ones the game really uses, in ticks at 60 a second; weapon timings in detail live in tuning.json. Entries marked provisional are not yet driven by the simulation.",
+  "id": "fitter",
+  "role": "player",
+  "body": {"mass": 85, "max_speed": 6.6, "turn_rate": 26.0},
+  "weapons": [
+    "cutter",
+    "driver",
+    "arc"
+  ],
+  "presents": {
+    "dodge": {"windup_ticks": 1, "active_ticks": 13, "recover_ticks": 3},
+    "spawn": {"windup_ticks": 0, "active_ticks": 40, "recover_ticks": 0},
+    "stagger": {"windup_ticks": 0, "active_ticks": 20, "recover_ticks": 0},
+    "shutdown": {"windup_ticks": 0, "active_ticks": 70, "recover_ticks": 0},
+    "fire_cutter": {"windup_ticks": 0, "active_ticks": 4, "recover_ticks": 4},
+    "alt_cutter": {"windup_ticks": 12, "active_ticks": 4, "recover_ticks": 10},
+    "fire_driver": {"windup_ticks": 0, "active_ticks": 4, "recover_ticks": 4},
+    "alt_driver": {"windup_ticks": 12, "active_ticks": 4, "recover_ticks": 10},
+    "fire_arc": {"windup_ticks": 0, "active_ticks": 4, "recover_ticks": 4},
+    "alt_arc": {"windup_ticks": 12, "active_ticks": 4, "recover_ticks": 10},
+    "reload_or_vent": {"windup_ticks": 0, "active_ticks": 45, "recover_ticks": 0},
+    "interact": {"windup_ticks": 0, "active_ticks": 20, "recover_ticks": 0}
+  },
+  "provisional": [
+    "spawn",
+    "stagger",
+    "shutdown",
+    "interact",
+    "fire_cutter",
+    "alt_cutter",
+    "fire_driver",
+    "alt_driver",
+    "fire_arc",
+    "alt_arc",
+    "reload_or_vent"
+  ]
+}
