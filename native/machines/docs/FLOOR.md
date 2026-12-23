@@ -43,3 +43,13 @@ machine inside it. Whole machines are tested at their full authored figures.
 The first full run of the lasher (before the limb solver and gait were rewritten) failed with joint
 limits broken in every sequence, part accelerations of 380 to 690 m/s^2 walking, a head error of 106 deg
 and a cost of 240 microseconds. The current run is in `evidence/` with each checkpoint.
+
+## Changes to test inputs, declared
+
+- The gate sequence turns at the machine's authored turn rate (it was written as a fixed 1.5 rad/s when the
+  authored rate was higher). Thresholds are unchanged.
+- After a leg is crippled or lost, the leg-loss sequences walk and turn the machine at the `degraded`
+  fractions in its data file (lasher: 0.35 of top speed, 0.45 of turn rate).
+- Start-up and shut-down are tested as the first and last thing a machine does, not from or into a stand.
+- Not yet tested: speeds above the authored figures (the shared contract asks for no foot slide up to one
+  and a half times authored top speed). The part-acceleration bound is a statement about authored speeds.
