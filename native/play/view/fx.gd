@@ -253,7 +253,8 @@ func on_event(type: int, actor: int, part: int, pos: Vector3, dir: Vector3, f: f
 ## time so an impact frame is bright for a couple of frames and then gone, while the world it hit stays held.
 func update(delta: float, alpha: float, real: float = -1.0) -> void:
 	_tracers(alpha)
-	_particles(delta)
+	# sparks keep drifting at a third speed through a freeze, so a held frame never reads as a solid white blob
+	_particles(maxf(delta, real * 0.35) if real >= 0.0 else delta)
 	_timed(real if real >= 0.0 else delta)
 	_telegraphs(delta, alpha)
 
